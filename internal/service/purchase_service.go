@@ -3,24 +3,15 @@ package service
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"strings"
 	"time"
 
 	"github.com/rajendra912/dapur-ibu-erp/internal/models"
 	"github.com/rajendra912/dapur-ibu-erp/internal/repository"
-)
 
-// CalcMovingAverage: HPP baru = ((stok lama x harga lama) + (stok baru x harga baru)) / (stok lama + stok baru)
-func CalcMovingAverage(oldQty, oldCost, inQty, inCost float64) float64 {
-	if oldQty <= 0 {
-		return inCost
-	}
-	total := oldQty + inQty
-	if total <= 0 {
-		return inCost
-	}
-	return (oldQty*oldCost + inQty*inCost) / total
-}
+	"github.com/shopspring/decimal"
+)
 
 type PurchaseService struct{ repo *repository.PurchaseRepo }
 
@@ -28,6 +19,9 @@ func NewPurchaseService(repo *repository.PurchaseRepo) *PurchaseService {
 	return &PurchaseService{repo: repo}
 }
 
+// Create menyimpan nota beli lalu memanggil RecordMovement (mutasi IN milik modul gudang)
+// untuk setiap barang. Stok, moving_avg_cost, material_price_logs, dan stock_movements
+// semuanya diurus RecordMovement, jadi tidak ada logika stok ganda di sini.
 func (s *PurchaseService) Create(ctx context.Context, req models.PurchaseRequest) (*models.Purchase, error) {
 	req.InvoiceNo = strings.TrimSpace(req.InvoiceNo)
 	if req.InvoiceNo == "" {
@@ -60,26 +54,38 @@ func (s *PurchaseService) Create(ctx context.Context, req models.PurchaseRequest
 			return err
 		}
 		result.ID = purchaseID
+		pid := int64(purchaseID)
 
 		for _, l := range req.Items {
-			st, err := s.repo.GetItemForUpdate(ctx, tx, l.ItemID)
+			before, err := s.repo.GetItemForUpdate(ctx, tx, l.ItemID) // validasi item + ambil conversion_ratio
 			if err != nil {
 				return err
 			}
-			if st.ConversionRatio <= 0 {
+			if before.ConversionRatio <= 0 {
 				return validationErr("item id %d memiliki conversion_ratio <= 0", l.ItemID)
 			}
-			qtyUsage := l.QtyPurchaseUnit * st.ConversionRatio // satuan beli -> satuan pakai
-			costPerUsage := l.UnitPrice / st.ConversionRatio
-			newCost := CalcMovingAverage(st.StockQty, st.MovingAvgCost, qtyUsage, costPerUsage)
+			ratio := decimal.NewFromFloat(before.ConversionRatio)
+			qtyUsage := decimal.NewFromFloat(l.QtyPurchaseUnit).Mul(ratio)       // satuan beli -> satuan pakai
+			costPerUsage := decimal.NewFromFloat(l.UnitPrice).Div(ratio)         // harga per satuan pakai
 
-			newQty, err := s.repo.ApplyInbound(ctx, tx, l.ItemID, purchaseID, qtyUsage, st.StockQty, st.MovingAvgCost, newCost)
+			_, err = RecordMovement(tx, models.Movement{
+				ItemID: int64(l.ItemID), MoveType: "IN",
+				QtyChange: qtyUsage, UnitCost: costPerUsage, PurchaseID: &pid,
+			})
+			if errors.Is(err, ErrQtyInvalid) {
+				return validationErr("items: jumlah beli terlalu kecil setelah dikonversi")
+			}
+			if err != nil {
+				return err
+			}
+
+			after, err := s.repo.GetItemForUpdate(ctx, tx, l.ItemID) // baca hasil akhir untuk respons
 			if err != nil {
 				return err
 			}
 			result.Lines = append(result.Lines, models.PurchaseLineResult{
-				ItemID: l.ItemID, QtyUsageUnit: qtyUsage, CostPerUsage: costPerUsage,
-				OldAvgCost: st.MovingAvgCost, NewAvgCost: newCost, StockAfter: newQty,
+				ItemID: l.ItemID, QtyUsageUnit: qtyUsage.InexactFloat64(), CostPerUsage: costPerUsage.InexactFloat64(),
+				OldAvgCost: before.MovingAvgCost, NewAvgCost: after.MovingAvgCost, StockAfter: after.StockQty,
 			})
 		}
 		return nil

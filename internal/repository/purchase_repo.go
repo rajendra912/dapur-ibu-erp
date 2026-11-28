@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"math"
 
 	"github.com/rajendra912/dapur-ibu-erp/internal/models"
 )
@@ -57,31 +56,6 @@ func (r *PurchaseRepo) InsertPurchase(ctx context.Context, tx *sql.Tx, invoice, 
 	}
 	id, err := res.LastInsertId()
 	return int(id), err
-}
-
-// ApplyInbound = mutasi stok IN. SEMENTARA dibuat di sini karena endpoint mutasi milik Dzaki
-// (POST /api/inventory/movement) belum ada. Setelah modul Dzaki ter-merge, ganti pemanggilan
-// ini dengan fungsi/service milik Dzaki agar logika stok tidak duplikat.
-func (r *PurchaseRepo) ApplyInbound(ctx context.Context, tx *sql.Tx, itemID, purchaseID int, qtyIn, oldQty, oldCost, newCost float64) (newQty float64, err error) {
-	newQty = oldQty + qtyIn
-	if _, err = tx.ExecContext(ctx,
-		`UPDATE items SET stock_qty = ?, moving_avg_cost = ? WHERE id = ?`, newQty, newCost, itemID); err != nil {
-		return 0, err
-	}
-	// Log harga otomatis setiap moving_avg_cost berubah
-	if math.Abs(newCost-oldCost) > 1e-9 {
-		if _, err = tx.ExecContext(ctx,
-			`INSERT INTO material_price_logs (item_id, old_cost, new_cost, effective_date) VALUES (?, ?, ?, NOW())`,
-			itemID, oldCost, newCost); err != nil {
-			return 0, err
-		}
-	}
-	_, err = tx.ExecContext(ctx, `
-		INSERT INTO stock_movements
-			(item_id, purchase_id, production_run_id, move_type, qty_change, balance_after)
-		VALUES (?, ?, NULL, 'IN', ?, ?)`,
-		itemID, purchaseID, qtyIn, newQty)
-	return newQty, err
 }
 
 func (r *PurchaseRepo) List(ctx context.Context) ([]models.Purchase, error) {

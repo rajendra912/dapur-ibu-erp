@@ -82,12 +82,3 @@ func TestExplodeBOM_Siklus(t *testing.T) {
 		t.Errorf("seharusnya ErrBOMCycle, dapat %v", err)
 	}
 }
-
-func TestCalcMovingAverage(t *testing.T) {
-	if got := CalcMovingAverage(10, 1000, 10, 2000); math.Abs(got-1500) > 1e-9 {
-		t.Errorf("dapat %v, seharusnya 1500", got)
-	}
-	if got := CalcMovingAverage(0, 0, 5, 700); got != 700 {
-		t.Errorf("stok kosong: dapat %v, seharusnya 700", got)
-	}
-}
