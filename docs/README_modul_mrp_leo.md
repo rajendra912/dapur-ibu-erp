@@ -44,7 +44,8 @@ Syarat: `go.mod` memakai Go 1.22+ (pola route `"POST /api/..."`) dan driver `git
 4. Nilai status `production_runs`: `PLANNED` / `DONE`.
 5. Nama kolom sudah dicocokkan dengan `001_init_12_tables.sql`. Kolom `purchases.cost_applied` (NOT NULL, tidak ada di ERD) saya isi sama dengan `total_amount`; konfirmasi maknanya ke Rajen.
 
-## Sementara / harus diganti saat modul teman masuk
-- `PurchaseRepo.ApplyInbound` menduplikasi mutasi IN milik Dzaki → ganti dengan fungsi Dzaki setelah merge.
-- RBAC: oper guard milik Rajen ke `RegisterRoutes`.
-- Antarmuka HTML (`web/templates/mrp`) dikerjakan terakhir sesuai pedoman.
+## Status integrasi
+- Pembelian sudah memanggil `service.RecordMovement` milik Dzaki (stok, moving average, price log, kartu stok). Tidak ada lagi logika stok sendiri di modul ini.
+- RBAC: belum ada middleware login/role di repo (users/login Rajen). `RegisterRoutes(r, nil)` tetap terbuka sampai itu ada.
+- Antarmuka HTML belum dikerjakan (sesuai pedoman, paling akhir).
+- `maxBOMDepth` dan `round2` di `mrp_service.go` juga dipakai `order_service.go` (Fiko); jangan diubah namanya.
