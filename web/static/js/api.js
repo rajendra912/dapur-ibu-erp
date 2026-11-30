@@ -2,42 +2,12 @@ const AUTH_TOKEN_KEY = "dapur_ibu_token";
 const AUTH_USER_KEY = "dapur_ibu_user";
 
 const SIDEBAR_MENUS = [
-  {
-    href: "index.html",
-    label: "Dashboard",
-    icon: "bi-speedometer2",
-    roles: ["OWNER", "ADMIN", "KITCHEN", "WAREHOUSE"]
-  },
-  {
-    href: "orders.html",
-    label: "Pesanan & Cutoff",
-    icon: "bi-calendar-check",
-    roles: ["ADMIN", "OWNER"]
-  },
-  {
-    href: "recipes.html",
-    label: "Resep & HPP",
-    icon: "bi-journal-text",
-    roles: ["OWNER", "KITCHEN", "ADMIN"]
-  },
-  {
-    href: "mrp.html",
-    label: "MRP & Pembelian",
-    icon: "bi-cart-check",
-    roles: ["OWNER", "WAREHOUSE", "KITCHEN"]
-  },
-  {
-    href: "inventory.html",
-    label: "Gudang & Master Bahan",
-    icon: "bi-box-seam",
-    roles: ["OWNER", "WAREHOUSE"]
-  },
-  {
-    href: "users.html",
-    label: "Manajemen User",
-    icon: "bi-people",
-    roles: ["OWNER", "ADMIN"]
-  }
+  { href: "index.html", label: "Dashboard", icon: "bi-speedometer2", roles: ["OWNER", "ADMIN", "KITCHEN", "WAREHOUSE"] },
+  { href: "orders.html", label: "Pesanan & Cutoff", icon: "bi-calendar-check", roles: ["ADMIN", "OWNER"] },
+  { href: "recipes.html", label: "Resep & HPP", icon: "bi-journal-text", roles: ["OWNER", "KITCHEN", "ADMIN"] },
+  { href: "mrp.html", label: "MRP & Pembelian", icon: "bi-cart-check", roles: ["OWNER", "WAREHOUSE", "KITCHEN"] },
+  { href: "inventory.html", label: "Gudang & Master Bahan", icon: "bi-box-seam", roles: ["OWNER", "WAREHOUSE"] },
+  { href: "users.html", label: "Manajemen User", icon: "bi-people", roles: ["OWNER", "ADMIN"] }
 ];
 
 function getToken() {
@@ -78,97 +48,64 @@ function escapeHtml(value) {
 }
 
 function formatRupiah(value) {
-  const num = Number(value) || 0;
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
     minimumFractionDigits: 0,
     maximumFractionDigits: 2
-  }).format(num);
+  }).format(Number(value) || 0);
 }
 
 function formatNumber(value, decimals = 2) {
-  const num = Number(value) || 0;
-  return new Intl.NumberFormat("id-ID", {
-    maximumFractionDigits: decimals
-  }).format(num);
+  return new Intl.NumberFormat("id-ID", { maximumFractionDigits: decimals }).format(Number(value) || 0);
 }
 
-function roleBadgeClass(role) {
+function statusPillHtml(label, variant = "neutral") {
+  const cls = variant && variant !== "neutral" ? ` is-${variant}` : "";
+  return `<span class="status-pill${cls}">${escapeHtml(label)}</span>`;
+}
+
+function roleVariant(role) {
   switch ((role || "").toUpperCase()) {
-    case "OWNER":
-      return "bg-dark text-white";
-    case "ADMIN":
-      return "bg-primary";
-    case "KITCHEN":
-      return "bg-warning text-dark";
-    case "WAREHOUSE":
-      return "bg-success";
-    default:
-      return "bg-secondary";
+    case "OWNER": return "info";
+    case "ADMIN": return "neutral";
+    case "KITCHEN": return "warning";
+    case "WAREHOUSE": return "success";
+    default: return "neutral";
   }
 }
 
 function showAlert(containerId, message, type = "danger") {
   const el = document.getElementById(containerId);
   if (!el) return;
-  if (!message) {
-    el.innerHTML = "";
-    return;
-  }
-  el.innerHTML = `
-    <div class="alert alert-${escapeHtml(type)} alert-dismissible fade show" role="alert">
-      ${escapeHtml(message)}
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-  `;
+  el.innerHTML = message
+    ? `<div class="alert alert-${escapeHtml(type)} alert-dismissible fade show py-2 small" role="alert">
+        ${escapeHtml(message)}
+        <button type="button" class="btn-close btn-sm" data-bs-dismiss="alert" aria-label="Close"></button>
+      </div>`
+    : "";
 }
 
 async function apiFetch(endpoint, options = {}) {
-  const {
-    skipAuth = false,
-    skipAuthRedirect = false,
-    headers: customHeaders = {},
-    body,
-    ...rest
-  } = options;
-
-  const headers = {
-    Accept: "application/json",
-    ...customHeaders
-  };
+  const { skipAuth = false, skipAuthRedirect = false, headers: customHeaders = {}, body, ...rest } = options;
+  const headers = { Accept: "application/json", ...customHeaders };
 
   if (!skipAuth) {
     const token = getToken();
-    if (token) {
-      headers["Authorization"] = `Bearer ${token}`;
-    }
+    if (token) headers["Authorization"] = `Bearer ${token}`;
   }
 
   let finalBody = body;
   if (body !== undefined && body !== null && !(body instanceof FormData)) {
-    if (!headers["Content-Type"]) {
-      headers["Content-Type"] = "application/json";
-    }
-    if (typeof body !== "string") {
-      finalBody = JSON.stringify(body);
-    }
+    if (!headers["Content-Type"]) headers["Content-Type"] = "application/json";
+    if (typeof body !== "string") finalBody = JSON.stringify(body);
   }
 
-  const response = await fetch(endpoint, {
-    ...rest,
-    headers,
-    body: finalBody
-  });
-
+  const response = await fetch(endpoint, { ...rest, headers, body: finalBody });
   const text = await response.text();
   let data = null;
   if (text) {
-    try {
-      data = JSON.parse(text);
-    } catch {
-      data = { raw: text };
-    }
+    try { data = JSON.parse(text); } catch { data = { raw: text }; }
   }
 
   if (response.status === 401) {
@@ -183,12 +120,7 @@ async function apiFetch(endpoint, options = {}) {
   }
 
   if (!response.ok) {
-    const message =
-      data?.error ||
-      data?.message ||
-      (typeof text === "string" && text.trim()) ||
-      `Request gagal (HTTP ${response.status})`;
-    const err = new Error(message);
+    const err = new Error(data?.error || data?.message || text.trim() || `Request gagal (HTTP ${response.status})`);
     err.status = response.status;
     err.data = data;
     throw err;
@@ -205,94 +137,63 @@ function requireAuth(allowedRoles = []) {
     window.location.href = "/login.html";
     return null;
   }
-
   if (Array.isArray(allowedRoles) && allowedRoles.length > 0) {
-    const normalized = allowedRoles.map((r) => String(r).toUpperCase());
-    if (!normalized.includes(String(user.role).toUpperCase())) {
-      user._forbidden = true;
-    }
+    const allowed = allowedRoles.map((r) => String(r).toUpperCase());
+    if (!allowed.includes(String(user.role).toUpperCase())) user._forbidden = true;
   }
   return user;
-}
-
-function buildNavMarkup(activePage, userRole) {
-  const role = String(userRole || "").toUpperCase();
-  return SIDEBAR_MENUS.filter((item) => item.roles.includes(role))
-    .map((item) => {
-      const isActive = activePage === item.href ? "active" : "";
-      return `
-        <a class="nav-link ${isActive}" href="/${item.href}">
-          <i class="bi ${item.icon}"></i>
-          <span>${escapeHtml(item.label)}</span>
-        </a>
-      `;
-    })
-    .join("");
 }
 
 function renderLayout(activePage, pageTitle) {
   const user = getCurrentUser() || { username: "Guest", role: "-" };
   const role = String(user.role || "").toUpperCase();
-  const navHtml = buildNavMarkup(activePage, role);
+  const navHtml = SIDEBAR_MENUS
+    .filter((item) => item.roles.includes(role))
+    .map((item) => `<a class="nav-link ${activePage === item.href ? "active" : ""}" href="/${item.href}"><i class="bi ${item.icon}"></i><span>${escapeHtml(item.label)}</span></a>`)
+    .join("");
 
   let appContent = document.getElementById("app-content");
   if (!appContent) {
     appContent = document.createElement("div");
     appContent.id = "app-content";
-    while (document.body.firstChild) {
-      appContent.appendChild(document.body.firstChild);
-    }
+    while (document.body.firstChild) appContent.appendChild(document.body.firstChild);
   }
 
   const shell = document.createElement("div");
   shell.className = "erp-wrapper";
   shell.innerHTML = `
     <aside class="erp-sidebar d-none d-lg-flex">
-      <div class="sidebar-brand">
-        <div class="d-flex align-items-center gap-2">
-          <span class="fs-4">🍲</span>
-          <div>
-            <div class="fw-bold lh-sm">Dapur Ibu ERP</div>
-            <small class="text-secondary">Sistem Produksi Katering</small>
-          </div>
+      <div class="sidebar-brand d-flex align-items-center gap-2">
+        <span class="brand-mark"><i class="bi bi-layers-half"></i></span>
+        <div>
+          <div class="fw-semibold lh-sm">Dapur Ibu ERP</div>
+          <div class="stat-sub">Produksi Katering</div>
         </div>
       </div>
-      <nav class="nav flex-column p-3 flex-grow-1">
-        ${navHtml}
-      </nav>
-      <div class="p-3 border-top border-secondary border-opacity-25 small text-secondary">
-        Login sebagai <strong class="text-white">${escapeHtml(user.username)}</strong>
-      </div>
+      <nav class="nav flex-column p-2 flex-grow-1">${navHtml}</nav>
+      <div class="p-3 border-top small text-muted">Akun: <span class="fw-medium text-dark">${escapeHtml(user.username)}</span></div>
     </aside>
 
     <div class="offcanvas offcanvas-start offcanvas-erp d-lg-none" tabindex="-1" id="mobileSidebar">
-      <div class="offcanvas-header border-bottom border-secondary border-opacity-25">
-        <h5 class="offcanvas-title fw-bold">🍲 Dapur Ibu ERP</h5>
-        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+      <div class="offcanvas-header border-bottom">
+        <span class="fw-semibold d-flex align-items-center gap-2">
+          <span class="brand-mark"><i class="bi bi-layers-half"></i></span>Dapur Ibu ERP
+        </span>
+        <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
       </div>
-      <div class="offcanvas-body">
-        <nav class="nav flex-column">
-          ${navHtml}
-        </nav>
-      </div>
+      <div class="offcanvas-body p-2"><nav class="nav flex-column">${navHtml}</nav></div>
     </div>
 
     <div class="erp-main">
       <header class="erp-topbar">
         <div class="d-flex align-items-center gap-2">
-          <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-label="Menu">
-            <i class="bi bi-list fs-5"></i>
-          </button>
-          <h1 class="h5 mb-0 fw-semibold">${escapeHtml(pageTitle || "Dapur Ibu ERP")}</h1>
+          <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar" aria-label="Menu"><i class="bi bi-list"></i></button>
+          <h1 class="h6 mb-0 fw-semibold">${escapeHtml(pageTitle || "Dapur Ibu ERP")}</h1>
         </div>
         <div class="d-flex align-items-center gap-2">
-          <span class="d-none d-sm-inline text-muted small">
-            <i class="bi bi-person-circle me-1"></i>${escapeHtml(user.username)}
-          </span>
-          <span class="badge ${roleBadgeClass(role)}">${escapeHtml(role)}</span>
-          <button id="btn-logout" class="btn btn-outline-danger btn-sm" type="button">
-            <i class="bi bi-box-arrow-right me-1"></i>Logout
-          </button>
+          <span class="d-none d-sm-inline small text-muted">${escapeHtml(user.username)}</span>
+          ${statusPillHtml(role, roleVariant(role))}
+          <button id="btn-logout" class="btn btn-outline-secondary btn-sm" type="button">Logout</button>
         </div>
       </header>
       <main id="erp-main-slot" class="erp-content"></main>
@@ -304,18 +205,10 @@ function renderLayout(activePage, pageTitle) {
 
   const mainSlot = document.getElementById("erp-main-slot");
   if (user._forbidden) {
-    mainSlot.innerHTML = `
-      <div class="alert alert-danger">
-        <i class="bi bi-shield-lock me-2"></i>
-        <strong>Akses Ditolak (403):</strong> Role <code>${escapeHtml(role)}</code> tidak diizinkan mengakses halaman ini.
-      </div>
-    `;
+    mainSlot.innerHTML = `<div class="alert alert-danger small mb-0"><strong>Akses Ditolak (403):</strong> Role <code>${escapeHtml(role)}</code> tidak diizinkan membuka halaman ini.</div>`;
   } else {
     mainSlot.appendChild(appContent);
   }
 
-  const logoutBtn = document.getElementById("btn-logout");
-  if (logoutBtn) {
-    logoutBtn.addEventListener("click", logout);
-  }
+  document.getElementById("btn-logout")?.addEventListener("click", logout);
 }
