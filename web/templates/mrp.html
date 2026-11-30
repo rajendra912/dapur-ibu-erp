@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MRP &amp; Pembelian - Dapur Ibu ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="app-content">
+    <div id="mrp-alert"></div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+      <div>
+        <h2 class="h5 fw-bold mb-1">MRP Engine &amp; Pembelian</h2>
+        <p class="text-muted small mb-0">Rencanakan kebutuhan bahan dari pesanan terkunci dan catat pembelian pasar.</p>
+      </div>
+      <span class="badge text-bg-light border"><i class="bi bi-calendar3 me-1"></i>Produksi berdasarkan tanggal acara</span>
+    </div>
+
+    <section class="card-erp p-3 p-lg-4 mb-4" aria-labelledby="runs-heading">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h3 id="runs-heading" class="h6 fw-bold mb-1"><i class="bi bi-calendar2-week me-2 text-warning"></i>Jadwal Produksi</h3>
+          <p class="text-muted small mb-0">Daftar hasil perhitungan kebutuhan bahan dari pesanan berstatus LOCKED.</p>
+        </div>
+        <button id="btn-refresh-runs" class="btn btn-outline-secondary btn-sm" type="button">
+          <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
+        </button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Tanggal Produksi</th>
+              <th>Status</th>
+              <th id="runs-action-heading" class="text-end">Daftar Belanja</th>
+            </tr>
+          </thead>
+          <tbody id="production-runs-body">
+            <tr><td colspan="3" class="text-center text-muted py-4">Memuat jadwal produksi...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div id="mrp-owner-panels">
+      <div class="row g-4 mb-4">
+        <div class="col-12 col-xl-5">
+          <section class="card-erp p-3 p-lg-4 h-100" aria-labelledby="explode-heading">
+            <h3 id="explode-heading" class="h6 fw-bold mb-1"><i class="bi bi-diagram-3 me-2 text-warning"></i>Explode BOM</h3>
+            <p class="text-muted small mb-3">Hitung kebutuhan bahan RAW dari semua pesanan LOCKED pada tanggal produksi.</p>
+            <form id="explode-form">
+              <div class="mb-3">
+                <label for="production-date" class="form-label small fw-semibold">Tanggal produksi</label>
+                <input id="production-date" name="production_date" type="date" class="form-control" required>
+              </div>
+              <div class="form-check mb-3">
+                <input id="apply-buffer" name="apply_buffer" type="checkbox" class="form-check-input">
+                <label class="form-check-label small" for="apply-buffer">Tambahkan buffer produksi 5%</label>
+              </div>
+              <button id="btn-explode" class="btn btn-amber" type="submit">
+                <i class="bi bi-calculator me-1"></i>Hitung Kebutuhan Bahan
+              </button>
+            </form>
+            <div id="explode-result" class="mt-3" aria-live="polite"></div>
+          </section>
+        </div>
+
+        <div class="col-12 col-xl-7">
+          <section class="card-erp p-3 p-lg-4 h-100" aria-labelledby="shopping-heading">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+              <div>
+                <h3 id="shopping-heading" class="h6 fw-bold mb-1"><i class="bi bi-basket2 me-2 text-warning"></i>Daftar Belanja</h3>
+                <p id="shopping-caption" class="text-muted small mb-0">Pilih jadwal produksi untuk melihat kebutuhan bahan.</p>
+              </div>
+              <button id="btn-create-purchase-from-list" class="btn btn-outline-primary btn-sm" type="button" disabled>
+                <i class="bi bi-receipt me-1"></i>Buat Nota dari Daftar Ini
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Bahan</th>
+                    <th class="text-end">Kebutuhan Kotor</th>
+                    <th class="text-end">Stok Gudang</th>
+                    <th class="text-end">Kebutuhan Bersih</th>
+                    <th class="text-end">Jumlah Beli</th>
+                  </tr>
+                </thead>
+                <tbody id="shopping-list-body">
+                  <tr><td colspan="5" class="text-center text-muted py-4">Belum ada daftar belanja yang dipilih.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-12 col-xl-7">
+          <section class="card-erp p-3 p-lg-4 h-100" aria-labelledby="purchase-heading">
+            <h3 id="purchase-heading" class="h6 fw-bold mb-1"><i class="bi bi-receipt-cutoff me-2 text-warning"></i>Catat Pembelian Pasar</h3>
+            <p class="text-muted small mb-3">Pembelian langsung menambah stok dan memperbarui moving average bahan.</p>
+            <form id="purchase-form">
+              <div class="row g-3 mb-3">
+                <div class="col-12 col-md-4">
+                  <label for="invoice-no" class="form-label small fw-semibold">Nomor invoice</label>
+                  <input id="invoice-no" name="invoice_no" class="form-control" maxlength="100" required>
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="supplier" class="form-label small fw-semibold">Supplier</label>
+                  <input id="supplier" name="supplier" class="form-control" maxlength="150" placeholder="Nama pemasok">
+                </div>
+                <div class="col-12 col-md-4">
+                  <label for="purchase-date" class="form-label small fw-semibold">Tanggal pembelian</label>
+                  <input id="purchase-date" name="purchase_date" type="date" class="form-control" required>
+                </div>
+              </div>
+
+              <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                <h4 class="small fw-bold mb-0">Bahan yang dibeli</h4>
+                <button id="btn-add-purchase-line" class="btn btn-outline-secondary btn-sm" type="button">
+                  <i class="bi bi-plus-lg me-1"></i>Tambah Bahan
+                </button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                  <thead class="table-light">
+                    <tr>
+                      <th style="min-width: 190px;">Bahan RAW</th>
+                      <th style="min-width: 130px;">Jumlah beli</th>
+                      <th style="min-width: 150px;">Harga / satuan beli</th>
+                      <th class="text-end">Subtotal</th>
+                      <th><span class="visually-hidden">Aksi</span></th>
+                    </tr>
+                  </thead>
+                  <tbody id="purchase-lines-body"></tbody>
+                </table>
+              </div>
+              <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top pt-3">
+                <div class="small text-muted">Estimasi total: <strong id="purchase-estimate" class="text-dark">Rp0</strong></div>
+                <button id="btn-submit-purchase" class="btn btn-amber" type="submit">
+                  <i class="bi bi-check2-circle me-1"></i>Simpan Pembelian
+                </button>
+              </div>
+            </form>
+            <div id="purchase-result" class="mt-3" aria-live="polite"></div>
+          </section>
+        </div>
+
+        <div class="col-12 col-xl-5">
+          <section class="card-erp p-3 p-lg-4 h-100" aria-labelledby="history-heading">
+            <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h3 id="history-heading" class="h6 fw-bold mb-1"><i class="bi bi-clock-history me-2 text-warning"></i>Riwayat Pembelian</h3>
+                <p class="text-muted small mb-0">Maksimal 100 nota terakhir.</p>
+              </div>
+              <button id="btn-refresh-purchases" class="btn btn-outline-secondary btn-sm" type="button" aria-label="Muat ulang riwayat pembelian">
+                <i class="bi bi-arrow-clockwise"></i>
+              </button>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr>
+                    <th>Invoice / Supplier</th>
+                    <th>Tanggal</th>
+                    <th class="text-end">Total</th>
+                  </tr>
+                </thead>
+                <tbody id="purchase-history-body">
+                  <tr><td colspan="3" class="text-center text-muted py-4">Memuat riwayat pembelian...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/api.js"></script>
+  <script>
+    const user = requireAuth(["OWNER", "WAREHOUSE", "KITCHEN"]);
+    if (user) {
+      renderLayout("mrp.html", "MRP & Pembelian");
+
+      if (user && !user._forbidden) {
+        const isKitchen = user.role === "KITCHEN";
+        const today = new Date();
+        const todayString = [
+          today.getFullYear(),
+          String(today.getMonth() + 1).padStart(2, "0"),
+          String(today.getDate()).padStart(2, "0")
+        ].join("-");
+        const productionDateInput = document.getElementById("production-date");
+        const purchaseDateInput = document.getElementById("purchase-date");
+        const runsBody = document.getElementById("production-runs-body");
+        const shoppingBody = document.getElementById("shopping-list-body");
+        const purchaseLinesBody = document.getElementById("purchase-lines-body");
+        const rawItems = [];
+        let currentShoppingList = [];
+
+        productionDateInput.value = todayString;
+        purchaseDateInput.value = todayString;
+
+        if (isKitchen) {
+          document.getElementById("mrp-owner-panels").classList.add("d-none");
+          document.getElementById("runs-action-heading").classList.add("d-none");
+        }
+
+        function setTableMessage(tbody, colspan, message) {
+          tbody.innerHTML = `<tr><td colspan="${colspan}" class="text-center text-muted py-4">${escapeHtml(message)}</td></tr>`;
+        }
+
+        function statusBadge(status) {
+          const normalized = String(status || "").toUpperCase();
+          const badgeClass = normalized === "DONE" ? "text-bg-success" : "text-bg-primary";
+          return `<span class="badge ${badgeClass}">${escapeHtml(normalized || "-")}</span>`;
+        }
+
+        async function loadProductionRuns() {
+          runsBody.innerHTML = `<tr><td colspan="${isKitchen ? 2 : 3}" class="text-center text-muted py-4">Memuat jadwal produksi...</td></tr>`;
+          try {
+            const runs = await apiFetch("/api/mrp/production-runs");
+            if (!Array.isArray(runs) || runs.length === 0) {
+              setTableMessage(runsBody, isKitchen ? 2 : 3, "Belum ada jadwal produksi.");
+              return;
+            }
+            runsBody.innerHTML = runs.map((run) => `
+              <tr>
+                <td class="fw-medium">${escapeHtml(run.production_date || "-")}</td>
+                <td>${statusBadge(run.status)}</td>
+                ${isKitchen ? "" : `
+                  <td class="text-end">
+                    <button class="btn btn-outline-primary btn-sm" type="button" data-open-shopping="${escapeHtml(run.id)}">
+                      <i class="bi bi-list-check me-1"></i>Buka Daftar Belanja
+                    </button>
+                  </td>
+                `}
+              </tr>
+            `).join("");
+          } catch (err) {
+            setTableMessage(runsBody, isKitchen ? 2 : 3, `Gagal memuat jadwal: ${err.message}`);
+            showAlert("mrp-alert", `Gagal memuat jadwal produksi: ${err.message}`, "danger");
+          }
+        }
+
+        function renderShoppingList(list, productionRunId) {
+          currentShoppingList = Array.isArray(list) ? list : [];
+          document.getElementById("shopping-caption").textContent =
+            `Jadwal produksi #${productionRunId} · ${currentShoppingList.length} bahan perlu dibeli`;
+          document.getElementById("btn-create-purchase-from-list").disabled = currentShoppingList.length === 0;
+
+          if (currentShoppingList.length === 0) {
+            setTableMessage(shoppingBody, 5, "Tidak ada bahan yang perlu dibeli; stok gudang mencukupi.");
+            return;
+          }
+          shoppingBody.innerHTML = currentShoppingList.map((line) => `
+            <tr>
+              <td class="fw-medium">${escapeHtml(line.raw_item_name || `Bahan #${line.raw_item_id}`)}</td>
+              <td class="text-end">${formatNumber(line.gross_req)}</td>
+              <td class="text-end">${formatNumber(line.stock_on_hand)}</td>
+              <td class="text-end">${formatNumber(line.net_req)}</td>
+              <td class="text-end fw-semibold">${formatNumber(line.purchase_qty_rounded, 0)} ${escapeHtml(line.purchase_unit || "")}</td>
+            </tr>
+          `).join("");
+        }
+
+        async function loadShoppingList(productionRunId) {
+          showAlert("mrp-alert", "");
+          try {
+            const list = await apiFetch(`/api/mrp/shopping-lists?production_run_id=${encodeURIComponent(productionRunId)}`);
+            renderShoppingList(list, productionRunId);
+          } catch (err) {
+            showAlert("mrp-alert", `Gagal memuat daftar belanja: ${err.message}`, "danger");
+          }
+        }
+
+        function purchaseRowMarkup(selectedItemId = "", quantity = "", unitPrice = "") {
+          const options = rawItems.map((item) => `
+            <option value="${escapeHtml(item.id)}" ${String(item.id) === String(selectedItemId) ? "selected" : ""}>
+              ${escapeHtml(item.name)}${item.purchase_unit ? ` (${escapeHtml(item.purchase_unit)})` : ""}
+            </option>
+          `).join("");
+          return `
+            <tr class="purchase-line">
+              <td>
+                <select class="form-select form-select-sm purchase-item" aria-label="Bahan RAW" required>
+                  <option value="">Pilih bahan...</option>
+                  ${options}
+                </select>
+              </td>
+              <td><input class="form-control form-control-sm purchase-qty" type="number" min="0.01" step="0.01" value="${escapeHtml(quantity)}" aria-label="Jumlah beli" required></td>
+              <td><input class="form-control form-control-sm purchase-unit-price" type="number" min="0" step="0.01" value="${escapeHtml(unitPrice)}" aria-label="Harga per satuan beli" required></td>
+              <td class="text-end text-nowrap purchase-subtotal">Rp0</td>
+              <td class="text-end">
+                <button class="btn btn-outline-danger btn-sm btn-remove-purchase-line" type="button" aria-label="Hapus baris bahan">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            </tr>
+          `;
+        }
+
+        function updatePurchaseEstimate() {
+          let total = 0;
+          purchaseLinesBody.querySelectorAll(".purchase-line").forEach((row) => {
+            const quantity = Number(row.querySelector(".purchase-qty").value);
+            const unitPrice = Number(row.querySelector(".purchase-unit-price").value);
+            const subtotal = Number.isFinite(quantity) && Number.isFinite(unitPrice) ? quantity * unitPrice : 0;
+            total += subtotal;
+            row.querySelector(".purchase-subtotal").textContent = formatRupiah(subtotal);
+          });
+          document.getElementById("purchase-estimate").textContent = formatRupiah(total);
+        }
+
+        function addPurchaseLine(selectedItemId = "", quantity = "", unitPrice = "") {
+          purchaseLinesBody.insertAdjacentHTML("beforeend", purchaseRowMarkup(selectedItemId, quantity, unitPrice));
+          updatePurchaseEstimate();
+        }
+
+        async function loadRawItems() {
+          try {
+            const items = await apiFetch("/api/items");
+            rawItems.splice(0, rawItems.length, ...items.filter((item) => item.item_type === "RAW"));
+            if (rawItems.length === 0) {
+              showAlert("mrp-alert", "Belum ada bahan RAW aktif untuk dicatat sebagai pembelian.", "warning");
+            } else {
+              addPurchaseLine();
+            }
+          } catch (err) {
+            showAlert("mrp-alert", `Gagal memuat pilihan bahan RAW: ${err.message}`, "danger");
+          }
+        }
+
+        async function loadPurchaseHistory() {
+          const tbody = document.getElementById("purchase-history-body");
+          tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-4">Memuat riwayat pembelian...</td></tr>';
+          try {
+            const purchases = await apiFetch("/api/purchases");
+            if (!Array.isArray(purchases) || purchases.length === 0) {
+              setTableMessage(tbody, 3, "Belum ada riwayat pembelian.");
+              return;
+            }
+            tbody.innerHTML = purchases.map((purchase) => `
+              <tr>
+                <td>
+                  <div class="fw-medium">${escapeHtml(purchase.invoice_no || "-")}</div>
+                  <small class="text-muted">${escapeHtml(purchase.supplier || "-")}</small>
+                </td>
+                <td class="text-nowrap">${escapeHtml(purchase.purchase_date || "-")}</td>
+                <td class="text-end text-nowrap">${formatRupiah(purchase.total_amount)}</td>
+              </tr>
+            `).join("");
+          } catch (err) {
+            setTableMessage(tbody, 3, `Gagal memuat riwayat pembelian: ${err.message}`);
+          }
+        }
+
+        document.getElementById("btn-refresh-runs").addEventListener("click", loadProductionRuns);
+        runsBody.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-open-shopping]");
+          if (button) loadShoppingList(button.dataset.openShopping);
+        });
+
+        if (!isKitchen) {
+          document.getElementById("explode-form").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const button = document.getElementById("btn-explode");
+            button.disabled = true;
+            button.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Menghitung...';
+            showAlert("mrp-alert", "");
+            document.getElementById("explode-result").innerHTML = "";
+            try {
+              const result = await apiFetch("/api/mrp/explode", {
+                method: "POST",
+                body: {
+                  production_date: productionDateInput.value,
+                  apply_buffer: document.getElementById("apply-buffer").checked
+                }
+              });
+              document.getElementById("explode-result").innerHTML = `
+                <div class="alert alert-success mb-0 small">
+                  <div class="fw-semibold mb-1">Perhitungan berhasil · Jadwal #${escapeHtml(result.production_run_id)}</div>
+                  <div>Pesanan LOCKED: <strong>${formatNumber(result.locked_order_count, 0)}</strong></div>
+                  <div>Bahan yang stoknya mencukupi: <strong>${formatNumber(result.skipped_stock_cukup, 0)}</strong></div>
+                  <div>Buffer 5%: <strong>${result.buffer_applied ? "Aktif" : "Tidak aktif"}</strong></div>
+                </div>
+              `;
+              renderShoppingList(result.shopping_list, result.production_run_id);
+              await loadProductionRuns();
+            } catch (err) {
+              showAlert("mrp-alert", `Gagal menghitung kebutuhan bahan: ${err.message}`, "danger");
+            } finally {
+              button.disabled = false;
+              button.innerHTML = '<i class="bi bi-calculator me-1"></i>Hitung Kebutuhan Bahan';
+            }
+          });
+
+          document.getElementById("btn-create-purchase-from-list").addEventListener("click", () => {
+            purchaseLinesBody.innerHTML = "";
+            currentShoppingList.forEach((line) => {
+              addPurchaseLine(line.raw_item_id, line.purchase_qty_rounded, "");
+            });
+            purchaseDateInput.value = todayString;
+            document.getElementById("purchase-heading").scrollIntoView({ behavior: "smooth", block: "start" });
+            document.getElementById("invoice-no").focus({ preventScroll: true });
+          });
+
+          document.getElementById("btn-add-purchase-line").addEventListener("click", () => addPurchaseLine());
+          purchaseLinesBody.addEventListener("click", (event) => {
+            const button = event.target.closest(".btn-remove-purchase-line");
+            if (!button) return;
+            button.closest(".purchase-line").remove();
+            updatePurchaseEstimate();
+          });
+          purchaseLinesBody.addEventListener("input", updatePurchaseEstimate);
+          document.getElementById("btn-refresh-purchases").addEventListener("click", loadPurchaseHistory);
+
+          document.getElementById("purchase-form").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const rows = Array.from(purchaseLinesBody.querySelectorAll(".purchase-line"));
+            const items = rows.map((row) => ({
+              item_id: Number(row.querySelector(".purchase-item").value),
+              qty_purchase_unit: Number(row.querySelector(".purchase-qty").value),
+              unit_price: Number(row.querySelector(".purchase-unit-price").value)
+            }));
+            if (items.length === 0 || items.some((item) =>
+              !Number.isInteger(item.item_id) || item.item_id <= 0 ||
+              !Number.isFinite(item.qty_purchase_unit) || item.qty_purchase_unit <= 0 ||
+              !Number.isFinite(item.unit_price) || item.unit_price < 0
+            )) {
+              showAlert("mrp-alert", "Pilih bahan dan isi jumlah serta harga yang valid untuk setiap baris.", "warning");
+              return;
+            }
+
+            const submitButton = document.getElementById("btn-submit-purchase");
+            submitButton.disabled = true;
+            submitButton.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>Menyimpan...';
+            showAlert("mrp-alert", "");
+            document.getElementById("purchase-result").innerHTML = "";
+            try {
+              const result = await apiFetch("/api/purchases", {
+                method: "POST",
+                body: {
+                  invoice_no: document.getElementById("invoice-no").value.trim(),
+                  supplier: document.getElementById("supplier").value.trim(),
+                  purchase_date: purchaseDateInput.value,
+                  items
+                }
+              });
+              const itemName = (itemId) => rawItems.find((item) => Number(item.id) === Number(itemId))?.name || `Bahan #${itemId}`;
+              document.getElementById("purchase-result").innerHTML = `
+                <div class="alert alert-success small mb-0">
+                  <div class="fw-bold mb-2">Pembelian ${escapeHtml(result.invoice_no)} tersimpan · Total ${formatRupiah(result.total_amount)}</div>
+                  <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                      <thead><tr><th>Bahan</th><th class="text-end">Moving average</th><th class="text-end">Stok akhir</th></tr></thead>
+                      <tbody>${(result.lines || []).map((line) => `
+                        <tr>
+                          <td>${escapeHtml(itemName(line.item_id))}</td>
+                          <td class="text-end">${formatNumber(line.old_moving_avg_cost)} &rarr; ${formatNumber(line.new_moving_avg_cost)}</td>
+                          <td class="text-end">${formatNumber(line.stock_after)}</td>
+                        </tr>
+                      `).join("")}</tbody>
+                    </table>
+                  </div>
+                </div>
+              `;
+              document.getElementById("purchase-form").reset();
+              purchaseDateInput.value = todayString;
+              purchaseLinesBody.innerHTML = "";
+              addPurchaseLine();
+              await loadPurchaseHistory();
+            } catch (err) {
+              showAlert("mrp-alert", `Gagal menyimpan pembelian: ${err.message}`, "danger");
+            } finally {
+              submitButton.disabled = false;
+              submitButton.innerHTML = '<i class="bi bi-check2-circle me-1"></i>Simpan Pembelian';
+            }
+          });
+
+          loadRawItems();
+          loadPurchaseHistory();
+        }
+
+        loadProductionRuns();
+      }
+    }
+  </script>
+</body>
+</html>
