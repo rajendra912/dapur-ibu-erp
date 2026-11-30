@@ -65,7 +65,11 @@ func main() {
 	recipeSvc := service.NewRecipeService(repository.NewRecipeRepo(config.DB))
 	handler.NewRecipeHandler(recipeSvc).RegisterRoutes(r, middleware.RequireRoles)
 
-	// 9. Nyalakan Server
+	// 9. Static Frontend Assets & Templates (Rajen)
+	r.PathPrefix("/static/").Handler(http.StripPrefix("/static/", http.FileServer(http.Dir("./web/static"))))
+	r.PathPrefix("/").Handler(http.FileServer(http.Dir("./web/templates")))
+
+	// 10. Nyalakan Server
 	port := ":8080"
 	log.Printf("Server siap menerima pesanan di http://localhost%s", port)
 	log.Fatal(http.ListenAndServe(port, r))
