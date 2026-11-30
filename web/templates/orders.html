@@ -37,7 +37,7 @@
       <div class="col-6 col-lg-3">
         <div class="stat-card">
           <div class="stat-label">Total Nilai</div>
-          <div class="stat-value num" id="stat-value" style="font-size: 20px;">Rp 0</div>
+          <div class="stat-value num fs-5" id="stat-value">Rp 0</div>
           <div class="stat-sub">Estimasi omzet pesanan</div>
         </div>
       </div>
@@ -171,6 +171,7 @@
           </div>
           <form id="order-form">
             <div class="modal-body small">
+              <div id="order-modal-alert"></div>
               <div class="row g-2 mb-3">
                 <div class="col-md-4">
                   <label for="form-ordernum" class="form-label small fw-medium mb-1">No. Order (opsional)</label>
@@ -201,7 +202,7 @@
                 <table class="table table-sm align-middle mb-2">
                   <thead>
                     <tr>
-                      <th style="width: 45%;">Menu (ID dari daftar resep)</th>
+                      <th class="w-50">Menu (ID dari daftar resep)</th>
                       <th>Porsi</th>
                       <th>Harga Jual / Porsi</th>
                       <th></th>
@@ -232,7 +233,12 @@
 
       if (!user._forbidden) {
         const canWrite = String(user.role || "").toUpperCase() === "ADMIN";
-        const todayStr = new Date().toISOString().slice(0, 10);
+        const today = new Date();
+        const todayStr = [
+          today.getFullYear(),
+          String(today.getMonth() + 1).padStart(2, "0"),
+          String(today.getDate()).padStart(2, "0")
+        ].join("-");
         const statusFilter = document.getElementById("filter-status");
         const dateFilter = document.getElementById("filter-date");
         const searchFilter = document.getElementById("filter-q");
@@ -381,6 +387,7 @@
 
         async function openForm(id) {
           editingId = id || null;
+          showAlert("order-modal-alert", "");
           document.getElementById("order-form").reset();
           document.getElementById("form-items-body").innerHTML = "";
           document.getElementById("form-title").textContent = editingId ? "Ubah Pesanan" : "Pesanan Baru";
@@ -462,7 +469,7 @@
 
         document.getElementById("order-form").addEventListener("submit", async (e) => {
           e.preventDefault();
-          showAlert("order-alert", "");
+          showAlert("order-modal-alert", "");
           const rows = document.querySelectorAll("#form-items-body tr");
           const items = Array.from(rows).map((tr) => ({
             menu_item_id: Number(tr.querySelector(".row-menu").value),
@@ -471,7 +478,7 @@
           }));
 
           if (items.length === 0 || items.some((it) => !it.menu_item_id || !it.portions || it.portions < 0 || it.selling_price < 0)) {
-            showAlert("order-alert", "Lengkapi menu dengan ID valid, porsi lebih dari 0, dan harga jual tidak negatif.", "warning");
+            showAlert("order-modal-alert", "Lengkapi menu dengan ID valid, porsi lebih dari 0, dan harga jual tidak negatif.", "warning");
             return;
           }
 
@@ -496,7 +503,7 @@
             await loadOrders();
           } catch (err) {
             const httpInfo = err.status ? ` (HTTP ${err.status})` : "";
-            showAlert("order-alert", `Gagal menyimpan pesanan${httpInfo}: ${err.message}`, "danger");
+            showAlert("order-modal-alert", `Gagal menyimpan pesanan${httpInfo}: ${err.message}`, "danger");
           } finally {
             btn.disabled = false;
           }
