@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gudang &amp; Master Bahan - Dapur Ibu ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="app-content">
+    <div id="inventory-alert"></div>
+
+    <!-- Ringkasan KPI -->
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-label">Item Aktif</div>
+          <div class="stat-value num" id="stat-total-items">0</div>
+          <div class="stat-sub">RAW, WIP, COMP &amp; MENU</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-label">Stok Habis / Menipis</div>
+          <div class="stat-value num text-danger" id="stat-low-stock">0</div>
+          <div class="stat-sub">Stok &le; 0 satuan pakai</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-label">Master Satuan</div>
+          <div class="stat-value num" id="stat-total-units">0</div>
+          <div class="stat-sub">Satuan pakai &amp; beli</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-label">Estimasi Nilai Stok</div>
+          <div class="stat-value num fs-4" id="stat-stock-value">Rp 0</div>
+          <div class="stat-sub">Berdasarkan moving avg cost</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Navigasi -->
+    <ul class="nav nav-tabs mb-3" id="inventory-tabs" role="tablist">
+      <li class="nav-item" role="presentation">
+        <button class="nav-link active" id="tab-items-btn" data-bs-toggle="tab" data-bs-target="#tab-items" type="button" role="tab">
+          <i class="bi bi-box-seam me-1"></i>Master Item &amp; Stok
+        </button>
+      </li>
+      <li class="nav-item warehouse-only" role="presentation">
+        <button class="nav-link" id="tab-movement-btn" data-bs-toggle="tab" data-bs-target="#tab-movement" type="button" role="tab">
+          <i class="bi bi-arrow-left-right me-1"></i>Mutasi Stok
+        </button>
+      </li>
+      <li class="nav-item" role="presentation">
+        <button class="nav-link" id="tab-units-btn" data-bs-toggle="tab" data-bs-target="#tab-units" type="button" role="tab">
+          <i class="bi bi-rulers me-1"></i>Master Satuan (Units)
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content">
+      <!-- TAB 1: Master Item & Stok -->
+      <div class="tab-pane fade show active" id="tab-items" role="tabpanel">
+        <div class="card-erp overflow-hidden">
+          <div class="p-3 border-bottom d-flex flex-wrap gap-2 justify-content-between align-items-center">
+            <div class="d-flex flex-wrap gap-2 align-items-center flex-grow-1">
+              <div class="input-group input-group-sm" style="max-width: 260px;">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" id="filter-search" class="form-control" placeholder="Cari nama atau SKU...">
+              </div>
+              <select id="filter-type" class="form-select form-select-sm" style="max-width: 160px;">
+                <option value="ALL">Semua Tipe</option>
+                <option value="RAW">RAW (Bahan Baku)</option>
+                <option value="WIP">WIP (Setengah Jadi)</option>
+                <option value="COMP">COMP (Komponen)</option>
+                <option value="MENU">MENU (Menu Jadi)</option>
+              </select>
+              <button id="btn-refresh-items" class="btn btn-outline-secondary btn-sm" type="button">
+                <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+              </button>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <span id="readonly-badge" class="badge text-bg-light border d-none">Mode Baca (OWNER)</span>
+              <button id="btn-open-add-item" class="btn btn-primary btn-sm warehouse-only" type="button">
+                <i class="bi bi-plus-lg me-1"></i>Tambah Item
+              </button>
+            </div>
+          </div>
+
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>SKU</th>
+                  <th>Nama Item</th>
+                  <th>Tipe</th>
+                  <th>Satuan (Pakai / Beli)</th>
+                  <th class="text-end">Rasio</th>
+                  <th class="text-end">Stok Saat Ini</th>
+                  <th class="text-end">Moving Avg Cost</th>
+                  <th class="text-end warehouse-only">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="items-tbody">
+                <tr><td colspan="9" class="text-center text-muted py-4">Memuat data item...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Mutasi Stok (WAREHOUSE Only) -->
+      <div class="tab-pane fade warehouse-only" id="tab-movement" role="tabpanel">
+        <div class="row g-3">
+          <div class="col-12 col-lg-6">
+            <div class="card-erp p-3">
+              <h2 class="h6 fw-semibold mb-3">Catat Mutasi Stok (IN / OUT / WASTE)</h2>
+              <form id="movement-form">
+                <div class="mb-3">
+                  <label for="move-item-id" class="form-label small fw-medium">Pilih Item</label>
+                  <select id="move-item-id" class="form-select form-select-sm" required>
+                    <option value="">-- Pilih item --</option>
+                  </select>
+                  <div class="form-text small" id="move-item-info">Stok saat ini: -</div>
+                </div>
+                <div class="row g-2 mb-3">
+                  <div class="col-12 col-sm-6">
+                    <label for="move-type" class="form-label small fw-medium">Jenis Mutasi</label>
+                    <select id="move-type" class="form-select form-select-sm" required>
+                      <option value="IN">IN (Stok Masuk)</option>
+                      <option value="OUT">OUT (Pemakaian / Keluar)</option>
+                      <option value="WASTE">WASTE (Susut / Rusak)</option>
+                    </select>
+                  </div>
+                  <div class="col-12 col-sm-6">
+                    <label for="move-qty" class="form-label small fw-medium">Jumlah (Satuan Pakai)</label>
+                    <input type="number" id="move-qty" class="form-control form-control-sm num" step="any" min="0.0001" placeholder="Contoh: 2000" required>
+                  </div>
+                </div>
+                <div class="mb-3" id="move-cost-group">
+                  <label for="move-unit-cost" class="form-label small fw-medium">Harga Beli per Satuan Pakai (Rp)</label>
+                  <input type="number" id="move-unit-cost" class="form-control form-control-sm num" step="any" min="0" placeholder="Contoh: 40">
+                  <div class="form-text small">Wajib positif jika ingin memperbarui Moving Avg Cost saat mutasi <code>IN</code>.</div>
+                </div>
+                <button id="btn-submit-movement" type="submit" class="btn btn-primary btn-sm">
+                  <i class="bi bi-check2-circle me-1"></i>Simpan Mutasi Stok
+                </button>
+              </form>
+            </div>
+          </div>
+          <div class="col-12 col-lg-6">
+            <div class="card-erp p-3">
+              <h2 class="h6 fw-semibold mb-2">Panduan Mutasi Stok</h2>
+              <ul class="small text-muted mb-0 ps-3">
+                <li class="mb-1"><strong>IN:</strong> Menambah stok gudang dalam satuan pakai (mis. gram) dan menghitung ulang <em>Moving Average Cost</em> jika <code>unit_cost &gt; 0</code>.</li>
+                <li class="mb-1"><strong>OUT:</strong> Mengurangi stok karena pemakaian produksi atau penyesuaian keluar.</li>
+                <li><strong>WASTE:</strong> Mencatat bahan rusak/susut/basi dan mengurangi stok gudang.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Master Satuan (Units) -->
+      <div class="tab-pane fade" id="tab-units" role="tabpanel">
+        <div class="row g-3">
+          <div class="col-12 col-lg-4 warehouse-only" id="unit-form-col">
+            <div class="card-erp p-3">
+              <h2 class="h6 fw-semibold mb-3">Tambah Satuan Baru</h2>
+              <form id="create-unit-form">
+                <div class="mb-3">
+                  <label for="unit-code" class="form-label small fw-medium">Kode Satuan</label>
+                  <input type="text" id="unit-code" class="form-control form-control-sm" placeholder="Contoh: gr, kg, pcs" required>
+                </div>
+                <div class="mb-3">
+                  <label for="unit-name" class="form-label small fw-medium">Nama Satuan</label>
+                  <input type="text" id="unit-name" class="form-control form-control-sm" placeholder="Contoh: Gram, Kilogram" required>
+                </div>
+                <button id="btn-create-unit" type="submit" class="btn btn-primary btn-sm w-100">Simpan Satuan</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-8" id="unit-table-col">
+            <div class="card-erp overflow-hidden">
+              <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+                <h2 class="h6 fw-semibold mb-0">Daftar Master Satuan</h2>
+                <button id="btn-refresh-units" class="btn btn-outline-secondary btn-sm" type="button">Refresh</button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Kode</th>
+                      <th>Nama Satuan</th>
+                    </tr>
+                  </thead>
+                  <tbody id="units-tbody">
+                    <tr><td colspan="3" class="text-center text-muted py-3">Memuat daftar satuan...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Tambah / Edit Item -->
+    <div class="modal fade" id="itemModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog">
+        <form id="item-form" class="modal-content">
+          <div class="modal-header py-2">
+            <h5 class="modal-title h6 fw-semibold" id="itemModalTitle">Tambah Item</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" id="item-id">
+            <div class="row g-2 mb-3">
+              <div class="col-12 col-sm-6">
+                <label for="item-sku" class="form-label small fw-medium">SKU</label>
+                <input type="text" id="item-sku" class="form-control form-control-sm" placeholder="Contoh: RAW-AYAM-01" required>
+              </div>
+              <div class="col-12 col-sm-6">
+                <label for="item-type" class="form-label small fw-medium">Tipe Item</label>
+                <select id="item-type" class="form-select form-select-sm" required>
+                  <option value="RAW">RAW (Bahan Baku)</option>
+                  <option value="WIP">WIP (Setengah Jadi)</option>
+                  <option value="COMP">COMP (Komponen)</option>
+                  <option value="MENU">MENU (Menu Jadi)</option>
+                </select>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label for="item-name" class="form-label small fw-medium">Nama Item</label>
+              <input type="text" id="item-name" class="form-control form-control-sm" placeholder="Contoh: Daging Ayam" required>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-12 col-sm-6">
+                <label for="item-usage-unit" class="form-label small fw-medium">Satuan Pakai</label>
+                <select id="item-usage-unit" class="form-select form-select-sm" required></select>
+              </div>
+              <div class="col-12 col-sm-6">
+                <label for="item-purchase-unit" class="form-label small fw-medium">Satuan Beli</label>
+                <select id="item-purchase-unit" class="form-select form-select-sm" required></select>
+              </div>
+            </div>
+            <div>
+              <label for="item-ratio" class="form-label small fw-medium">Rasio Konversi (1 Satuan Beli = N Satuan Pakai)</label>
+              <input type="number" id="item-ratio" class="form-control form-control-sm num" step="any" min="0.0001" value="1000" required>
+              <div class="form-text small">Untuk tipe <code>RAW</code>, satuan pakai, satuan beli, dan rasio &gt; 0 wajib diisi.</div>
+            </div>
+          </div>
+          <div class="modal-footer py-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+            <button type="submit" id="btn-save-item" class="btn btn-primary btn-sm">Simpan</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Konfirmasi Nonaktifkan Item -->
+    <div class="modal fade" id="deleteItemModal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+          <div class="modal-header py-2">
+            <h5 class="modal-title h6 fw-semibold">Nonaktifkan Item</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body small">
+            Nonaktifkan item <strong id="delete-item-label"></strong>? Item tidak akan muncul lagi di daftar aktif.
+          </div>
+          <div class="modal-footer py-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+            <button type="button" id="btn-confirm-delete" class="btn btn-danger btn-sm">Nonaktifkan</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/api.js"></script>
+  <script>
+    const user = requireAuth(["OWNER", "WAREHOUSE"]);
+    if (user) {
+      renderLayout("inventory.html", "Gudang & Master Bahan");
+
+      if (!user._forbidden) {
+        const canWrite = String(user.role || "").toUpperCase() === "WAREHOUSE";
+        let unitsCache = [];
+        let itemsCache = [];
+        let pendingDeleteId = null;
+
+        const itemModal = new bootstrap.Modal(document.getElementById("itemModal"));
+        const deleteModal = new bootstrap.Modal(document.getElementById("deleteItemModal"));
+
+        if (!canWrite) {
+          document.querySelectorAll(".warehouse-only").forEach((el) => el.classList.add("d-none"));
+          document.getElementById("readonly-badge")?.classList.remove("d-none");
+          const unitCol = document.getElementById("unit-table-col");
+          if (unitCol) unitCol.className = "col-12";
+        }
+
+        function itemTypeVariant(type) {
+          switch (String(type || "").toUpperCase()) {
+            case "RAW": return "info";
+            case "WIP": return "warning";
+            case "COMP": return "neutral";
+            case "MENU": return "success";
+            default: return "neutral";
+          }
+        }
+
+        function updateKpis() {
+          const totalItems = itemsCache.length;
+          const lowStock = itemsCache.filter((it) => Number(it.stock_qty) <= 0).length;
+          const totalValue = itemsCache.reduce((sum, it) => sum + (Number(it.stock_qty) || 0) * (Number(it.moving_avg_cost) || 0), 0);
+          document.getElementById("stat-total-items").textContent = formatNumber(totalItems, 0);
+          document.getElementById("stat-low-stock").textContent = formatNumber(lowStock, 0);
+          document.getElementById("stat-total-units").textContent = formatNumber(unitsCache.length, 0);
+          document.getElementById("stat-stock-value").textContent = formatRupiah(totalValue);
+        }
+
+        function populateUnitDropdowns() {
+          const options = unitsCache.length === 0
+            ? '<option value="">Belum ada satuan</option>'
+            : unitsCache.map((u) => `<option value="${escapeHtml(u.id)}">${escapeHtml(u.code)} - ${escapeHtml(u.name)}</option>`).join("");
+          document.getElementById("item-usage-unit").innerHTML = options;
+          document.getElementById("item-purchase-unit").innerHTML = options;
+        }
+
+        function populateMovementItemDropdown() {
+          const sel = document.getElementById("move-item-id");
+          if (!sel) return;
+          const currentVal = sel.value;
+          const options = ['<option value="">-- Pilih item --</option>']
+            .concat(itemsCache.map((it) => `<option value="${escapeHtml(it.id)}">[${escapeHtml(it.sku)}] ${escapeHtml(it.name)} (Stok: ${formatNumber(it.stock_qty)} ${escapeHtml(it.usage_unit || "")})</option>`));
+          sel.innerHTML = options.join("");
+          if (currentVal) sel.value = currentVal;
+          updateMovementItemInfo();
+        }
+
+        function updateMovementItemInfo() {
+          const sel = document.getElementById("move-item-id");
+          const info = document.getElementById("move-item-info");
+          if (!sel || !info) return;
+          const item = itemsCache.find((it) => String(it.id) === String(sel.value));
+          info.textContent = item
+            ? `Stok saat ini: ${formatNumber(item.stock_qty)} ${item.usage_unit || ""} | Moving Avg: ${formatRupiah(item.moving_avg_cost)}`
+            : "Stok saat ini: -";
+        }
+
+        function renderUnits() {
+          const tbody = document.getElementById("units-tbody");
+          tbody.innerHTML = unitsCache.length === 0
+            ? '<tr><td colspan="3" class="text-center text-muted py-3">Belum ada data satuan.</td></tr>'
+            : unitsCache.map((u) => `
+              <tr>
+                <td class="num text-muted">#${escapeHtml(u.id)}</td>
+                <td class="fw-medium num">${escapeHtml(u.code)}</td>
+                <td>${escapeHtml(u.name)}</td>
+              </tr>
+            `).join("");
+        }
+
+        function renderItems() {
+          const tbody = document.getElementById("items-tbody");
+          const q = document.getElementById("filter-search").value.trim().toLowerCase();
+          const typeFilter = document.getElementById("filter-type").value;
+          const colSpan = canWrite ? 9 : 8;
+
+          const filtered = itemsCache.filter((it) => {
+            const matchType = typeFilter === "ALL" || String(it.item_type).toUpperCase() === typeFilter;
+            const matchText = !q || String(it.name || "").toLowerCase().includes(q) || String(it.sku || "").toLowerCase().includes(q);
+            return matchType && matchText;
+          });
+
+          if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="${colSpan}" class="text-center text-muted py-4">Tidak ada item yang sesuai filter.</td></tr>`;
+            return;
+          }
+
+          tbody.innerHTML = filtered.map((it) => {
+            const qty = Number(it.stock_qty) || 0;
+            const stockCls = qty <= 0 ? "text-danger fw-semibold" : "";
+            const actionsHtml = canWrite ? `
+              <td class="text-end text-nowrap">
+                <button class="btn btn-outline-secondary btn-sm me-1" type="button" title="Mutasi Stok" onclick="openQuickMovement(${Number(it.id)})">
+                  <i class="bi bi-arrow-left-right"></i>
+                </button>
+                <button class="btn btn-outline-secondary btn-sm me-1" type="button" title="Edit Item" onclick="openEditItem(${Number(it.id)})">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button class="btn btn-outline-danger btn-sm" type="button" title="Nonaktifkan" onclick="openDeleteItem(${Number(it.id)})">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </td>
+            ` : "";
+
+            return `
+              <tr>
+                <td class="num text-muted">#${escapeHtml(it.id)}</td>
+                <td class="num">${escapeHtml(it.sku)}</td>
+                <td class="fw-medium">${escapeHtml(it.name)}</td>
+                <td>${statusPillHtml(it.item_type, itemTypeVariant(it.item_type))}</td>
+                <td>${escapeHtml(it.usage_unit || "-")} / ${escapeHtml(it.purchase_unit || "-")}</td>
+                <td class="text-end num">${formatNumber(it.conversion_ratio)}</td>
+                <td class="text-end num ${stockCls}">${formatNumber(qty)} ${escapeHtml(it.usage_unit || "")}</td>
+                <td class="text-end num">${formatRupiah(it.moving_avg_cost)}</td>
+                ${actionsHtml}
+              </tr>
+            `;
+          }).join("");
+        }
+
+        async function loadUnits() {
+          try {
+            const res = await apiFetch("/api/units");
+            unitsCache = Array.isArray(res) ? res : [];
+            renderUnits();
+            populateUnitDropdowns();
+            updateKpis();
+          } catch (err) {
+            showAlert("inventory-alert", err.message, "danger");
+          }
+        }
+
+        async function loadItems() {
+          try {
+            const res = await apiFetch("/api/items");
+            itemsCache = Array.isArray(res) ? res : [];
+            renderItems();
+            populateMovementItemDropdown();
+            updateKpis();
+          } catch (err) {
+            showAlert("inventory-alert", err.message, "danger");
+            const colSpan = canWrite ? 9 : 8;
+            document.getElementById("items-tbody").innerHTML = `<tr><td colspan="${colSpan}" class="text-center text-danger py-4">Gagal memuat data item.</td></tr>`;
+          }
+        }
+
+        window.openEditItem = function (id) {
+          const it = itemsCache.find((x) => Number(x.id) === Number(id));
+          if (!it) return;
+          document.getElementById("itemModalTitle").textContent = "Edit Item";
+          document.getElementById("item-id").value = it.id;
+          document.getElementById("item-sku").value = it.sku || "";
+          document.getElementById("item-name").value = it.name || "";
+          document.getElementById("item-type").value = it.item_type || "RAW";
+          document.getElementById("item-usage-unit").value = String(it.usage_unit_id || "");
+          document.getElementById("item-purchase-unit").value = String(it.purchase_unit_id || "");
+          document.getElementById("item-ratio").value = Number(it.conversion_ratio) || 1;
+          itemModal.show();
+        };
+
+        window.openDeleteItem = function (id) {
+          const it = itemsCache.find((x) => Number(x.id) === Number(id));
+          if (!it) return;
+          pendingDeleteId = it.id;
+          document.getElementById("delete-item-label").textContent = `${it.name} (${it.sku})`;
+          deleteModal.show();
+        };
+
+        window.openQuickMovement = function (id) {
+          const tabBtn = document.getElementById("tab-movement-btn");
+          if (tabBtn) bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+          const sel = document.getElementById("move-item-id");
+          if (sel) {
+            sel.value = String(id);
+            updateMovementItemInfo();
+          }
+        };
+
+        document.getElementById("filter-search").addEventListener("input", renderItems);
+        document.getElementById("filter-type").addEventListener("change", renderItems);
+        document.getElementById("btn-refresh-items").addEventListener("click", loadItems);
+        document.getElementById("btn-refresh-units").addEventListener("click", loadUnits);
+
+        if (canWrite) {
+          document.getElementById("btn-open-add-item").addEventListener("click", () => {
+            document.getElementById("itemModalTitle").textContent = "Tambah Item Baru";
+            document.getElementById("item-form").reset();
+            document.getElementById("item-id").value = "";
+            document.getElementById("item-type").value = "RAW";
+            document.getElementById("item-ratio").value = "1000";
+            itemModal.show();
+          });
+
+          document.getElementById("item-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("btn-save-item");
+            const id = document.getElementById("item-id").value;
+            const payload = {
+              sku: document.getElementById("item-sku").value.trim(),
+              name: document.getElementById("item-name").value.trim(),
+              item_type: document.getElementById("item-type").value,
+              usage_unit_id: Number(document.getElementById("item-usage-unit").value),
+              purchase_unit_id: Number(document.getElementById("item-purchase-unit").value),
+              conversion_ratio: Number(document.getElementById("item-ratio").value)
+            };
+
+            showAlert("inventory-alert", "");
+            btn.disabled = true;
+            try {
+              if (id) {
+                await apiFetch(`/api/items/${id}`, { method: "PUT", body: payload });
+                showAlert("inventory-alert", "Item berhasil diperbarui.", "success");
+              } else {
+                await apiFetch("/api/items", { method: "POST", body: payload });
+                showAlert("inventory-alert", "Item baru berhasil ditambahkan.", "success");
+              }
+              itemModal.hide();
+              await loadItems();
+            } catch (err) {
+              showAlert("inventory-alert", err.message, "danger");
+            } finally {
+              btn.disabled = false;
+            }
+          });
+
+          document.getElementById("btn-confirm-delete").addEventListener("click", async () => {
+            if (!pendingDeleteId) return;
+            const btn = document.getElementById("btn-confirm-delete");
+            btn.disabled = true;
+            showAlert("inventory-alert", "");
+            try {
+              const res = await apiFetch(`/api/items/${pendingDeleteId}`, { method: "DELETE" });
+              deleteModal.hide();
+              showAlert("inventory-alert", res?.message || "Item dinonaktifkan.", "success");
+              pendingDeleteId = null;
+              await loadItems();
+            } catch (err) {
+              showAlert("inventory-alert", err.message, "danger");
+            } finally {
+              btn.disabled = false;
+            }
+          });
+
+          const moveTypeEl = document.getElementById("move-type");
+          const moveCostEl = document.getElementById("move-unit-cost");
+          const moveCostGroup = document.getElementById("move-cost-group");
+          function toggleUnitCostField() {
+            const isIn = moveTypeEl.value === "IN";
+            moveCostEl.disabled = !isIn;
+            moveCostGroup.classList.toggle("opacity-50", !isIn);
+            if (!isIn) moveCostEl.value = "";
+          }
+          moveTypeEl.addEventListener("change", toggleUnitCostField);
+          document.getElementById("move-item-id").addEventListener("change", updateMovementItemInfo);
+          toggleUnitCostField();
+
+          document.getElementById("movement-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("btn-submit-movement");
+            const moveType = moveTypeEl.value;
+            const payload = {
+              item_id: Number(document.getElementById("move-item-id").value),
+              move_type: moveType,
+              qty_change: Number(document.getElementById("move-qty").value),
+              unit_cost: moveType === "IN" ? Number(moveCostEl.value || 0) : 0
+            };
+
+            showAlert("inventory-alert", "");
+            btn.disabled = true;
+            try {
+              const res = await apiFetch("/api/inventory/movements", { method: "POST", body: payload });
+              showAlert("inventory-alert", `${res.message || "Mutasi stok tercatat."} (Saldo akhir: ${formatNumber(res.balance_after)})`, "success");
+              document.getElementById("movement-form").reset();
+              toggleUnitCostField();
+              await loadItems();
+            } catch (err) {
+              showAlert("inventory-alert", err.message, "danger");
+            } finally {
+              btn.disabled = false;
+            }
+          });
+
+          document.getElementById("create-unit-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById("btn-create-unit");
+            const payload = {
+              code: document.getElementById("unit-code").value.trim(),
+              name: document.getElementById("unit-name").value.trim()
+            };
+
+            showAlert("inventory-alert", "");
+            btn.disabled = true;
+            try {
+              await apiFetch("/api/units", { method: "POST", body: payload });
+              showAlert("inventory-alert", "Satuan baru berhasil ditambahkan.", "success");
+              document.getElementById("create-unit-form").reset();
+              await loadUnits();
+            } catch (err) {
+              showAlert("inventory-alert", err.message, "danger");
+            } finally {
+              btn.disabled = false;
+            }
+          });
+        }
+
+        Promise.all([loadUnits(), loadItems()]);
+      }
+    }
+  </script>
+</body>
+</html>
