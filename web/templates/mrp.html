@@ -17,13 +17,13 @@
         <h2 class="h5 fw-bold mb-1">MRP Engine &amp; Pembelian</h2>
         <p class="text-muted small mb-0">Rencanakan kebutuhan bahan dari pesanan terkunci dan catat pembelian pasar.</p>
       </div>
-      <span class="badge text-bg-light border"><i class="bi bi-calendar3 me-1"></i>Produksi berdasarkan tanggal acara</span>
+      <p class="text-muted small mb-0"><i class="bi bi-calendar3 me-1"></i>Produksi berdasarkan tanggal acara</p>
     </div>
 
     <section class="card-erp p-3 p-lg-4 mb-4" aria-labelledby="runs-heading">
       <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
-          <h3 id="runs-heading" class="h6 fw-bold mb-1"><i class="bi bi-calendar2-week me-2 text-warning"></i>Jadwal Produksi</h3>
+          <h3 id="runs-heading" class="h6 fw-bold mb-1"><i class="bi bi-calendar2-week me-2 text-muted"></i>Jadwal Produksi</h3>
           <p class="text-muted small mb-0">Daftar hasil perhitungan kebutuhan bahan dari pesanan berstatus LOCKED.</p>
         </div>
         <button id="btn-refresh-runs" class="btn btn-outline-secondary btn-sm" type="button">
@@ -34,13 +34,14 @@
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light">
             <tr>
+              <th class="text-end">ID Jadwal</th>
               <th>Tanggal Produksi</th>
               <th>Status</th>
               <th id="runs-action-heading" class="text-end">Daftar Belanja</th>
             </tr>
           </thead>
           <tbody id="production-runs-body">
-            <tr><td colspan="3" class="text-center text-muted py-4">Memuat jadwal produksi...</td></tr>
+            <tr><td colspan="4" class="text-center text-muted py-4">Memuat jadwal produksi...</td></tr>
           </tbody>
         </table>
       </div>
@@ -50,7 +51,7 @@
       <div class="row g-4 mb-4">
         <div class="col-12 col-xl-5">
           <section class="card-erp p-3 p-lg-4 h-100" aria-labelledby="explode-heading">
-            <h3 id="explode-heading" class="h6 fw-bold mb-1"><i class="bi bi-diagram-3 me-2 text-warning"></i>Explode BOM</h3>
+            <h3 id="explode-heading" class="h6 fw-bold mb-1"><i class="bi bi-diagram-3 me-2 text-muted"></i>Explode BOM</h3>
             <p class="text-muted small mb-3">Hitung kebutuhan bahan RAW dari semua pesanan LOCKED pada tanggal produksi.</p>
             <form id="explode-form">
               <div class="mb-3">
@@ -61,7 +62,7 @@
                 <input id="apply-buffer" name="apply_buffer" type="checkbox" class="form-check-input">
                 <label class="form-check-label small" for="apply-buffer">Tambahkan buffer produksi 5%</label>
               </div>
-              <button id="btn-explode" class="btn btn-amber" type="submit">
+              <button id="btn-explode" class="btn btn-primary" type="submit">
                 <i class="bi bi-calculator me-1"></i>Hitung Kebutuhan Bahan
               </button>
             </form>
@@ -73,10 +74,10 @@
           <section class="card-erp p-3 p-lg-4 h-100" aria-labelledby="shopping-heading">
             <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
               <div>
-                <h3 id="shopping-heading" class="h6 fw-bold mb-1"><i class="bi bi-basket2 me-2 text-warning"></i>Daftar Belanja</h3>
+                <h3 id="shopping-heading" class="h6 fw-bold mb-1"><i class="bi bi-basket2 me-2 text-muted"></i>Daftar Belanja</h3>
                 <p id="shopping-caption" class="text-muted small mb-0">Pilih jadwal produksi untuk melihat kebutuhan bahan.</p>
               </div>
-              <button id="btn-create-purchase-from-list" class="btn btn-outline-primary btn-sm" type="button" disabled>
+              <button id="btn-create-purchase-from-list" class="btn btn-outline-secondary btn-sm" type="button" disabled>
                 <i class="bi bi-receipt me-1"></i>Buat Nota dari Daftar Ini
               </button>
             </div>
@@ -103,7 +104,7 @@
       <div class="row g-4">
         <div class="col-12 col-xl-7">
           <section class="card-erp p-3 p-lg-4 h-100" aria-labelledby="purchase-heading">
-            <h3 id="purchase-heading" class="h6 fw-bold mb-1"><i class="bi bi-receipt-cutoff me-2 text-warning"></i>Catat Pembelian Pasar</h3>
+            <h3 id="purchase-heading" class="h6 fw-bold mb-1"><i class="bi bi-receipt-cutoff me-2 text-muted"></i>Catat Pembelian Pasar</h3>
             <p class="text-muted small mb-3">Pembelian langsung menambah stok dan memperbarui moving average bahan.</p>
             <form id="purchase-form">
               <div class="row g-3 mb-3">
@@ -131,9 +132,9 @@
                 <table class="table table-sm align-middle">
                   <thead class="table-light">
                     <tr>
-                      <th style="min-width: 190px;">Bahan RAW</th>
-                      <th style="min-width: 130px;">Jumlah beli</th>
-                      <th style="min-width: 150px;">Harga / satuan beli</th>
+                      <th>Bahan RAW</th>
+                      <th class="text-end">Jumlah beli</th>
+                      <th class="text-end">Harga / satuan beli</th>
                       <th class="text-end">Subtotal</th>
                       <th><span class="visually-hidden">Aksi</span></th>
                     </tr>
@@ -142,8 +143,8 @@
                 </table>
               </div>
               <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-top pt-3">
-                <div class="small text-muted">Estimasi total: <strong id="purchase-estimate" class="text-dark">Rp0</strong></div>
-                <button id="btn-submit-purchase" class="btn btn-amber" type="submit">
+                <div class="small text-muted">Estimasi total: <strong id="purchase-estimate" class="text-dark num">Rp0</strong></div>
+                <button id="btn-submit-purchase" class="btn btn-primary" type="submit">
                   <i class="bi bi-check2-circle me-1"></i>Simpan Pembelian
                 </button>
               </div>
@@ -220,25 +221,27 @@
 
         function statusBadge(status) {
           const normalized = String(status || "").toUpperCase();
-          const badgeClass = normalized === "DONE" ? "text-bg-success" : "text-bg-primary";
-          return `<span class="badge ${badgeClass}">${escapeHtml(normalized || "-")}</span>`;
+          const variant = normalized === "DONE" ? "success" : normalized === "PLANNED" ? "info" : "neutral";
+          return statusPillHtml(normalized || "-", variant);
         }
 
         async function loadProductionRuns() {
-          runsBody.innerHTML = `<tr><td colspan="${isKitchen ? 2 : 3}" class="text-center text-muted py-4">Memuat jadwal produksi...</td></tr>`;
+          const columnCount = isKitchen ? 3 : 4;
+          runsBody.innerHTML = `<tr><td colspan="${columnCount}" class="text-center text-muted py-4">Memuat jadwal produksi...</td></tr>`;
           try {
             const runs = await apiFetch("/api/mrp/production-runs");
             if (!Array.isArray(runs) || runs.length === 0) {
-              setTableMessage(runsBody, isKitchen ? 2 : 3, "Belum ada jadwal produksi.");
+              setTableMessage(runsBody, columnCount, "Belum ada jadwal produksi.");
               return;
             }
             runsBody.innerHTML = runs.map((run) => `
               <tr>
+                <td class="text-end num">#${formatNumber(run.id, 0)}</td>
                 <td class="fw-medium">${escapeHtml(run.production_date || "-")}</td>
                 <td>${statusBadge(run.status)}</td>
                 ${isKitchen ? "" : `
                   <td class="text-end">
-                    <button class="btn btn-outline-primary btn-sm" type="button" data-open-shopping="${escapeHtml(run.id)}">
+                    <button class="btn btn-outline-secondary btn-sm" type="button" data-open-shopping="${escapeHtml(run.id)}">
                       <i class="bi bi-list-check me-1"></i>Buka Daftar Belanja
                     </button>
                   </td>
@@ -246,7 +249,7 @@
               </tr>
             `).join("");
           } catch (err) {
-            setTableMessage(runsBody, isKitchen ? 2 : 3, `Gagal memuat jadwal: ${err.message}`);
+            setTableMessage(runsBody, columnCount, `Gagal memuat jadwal: ${err.message}`);
             showAlert("mrp-alert", `Gagal memuat jadwal produksi: ${err.message}`, "danger");
           }
         }
@@ -264,10 +267,10 @@
           shoppingBody.innerHTML = currentShoppingList.map((line) => `
             <tr>
               <td class="fw-medium">${escapeHtml(line.raw_item_name || `Bahan #${line.raw_item_id}`)}</td>
-              <td class="text-end">${formatNumber(line.gross_req)}</td>
-              <td class="text-end">${formatNumber(line.stock_on_hand)}</td>
-              <td class="text-end">${formatNumber(line.net_req)}</td>
-              <td class="text-end fw-semibold">${formatNumber(line.purchase_qty_rounded, 0)} ${escapeHtml(line.purchase_unit || "")}</td>
+              <td class="text-end num">${formatNumber(line.gross_req)}</td>
+              <td class="text-end num">${formatNumber(line.stock_on_hand)}</td>
+              <td class="text-end num">${formatNumber(line.net_req)}</td>
+              <td class="text-end fw-semibold num">${formatNumber(line.purchase_qty_rounded, 0)} ${escapeHtml(line.purchase_unit || "")}</td>
             </tr>
           `).join("");
         }
@@ -296,9 +299,9 @@
                   ${options}
                 </select>
               </td>
-              <td><input class="form-control form-control-sm purchase-qty" type="number" min="0.01" step="0.01" value="${escapeHtml(quantity)}" aria-label="Jumlah beli" required></td>
-              <td><input class="form-control form-control-sm purchase-unit-price" type="number" min="0" step="0.01" value="${escapeHtml(unitPrice)}" aria-label="Harga per satuan beli" required></td>
-              <td class="text-end text-nowrap purchase-subtotal">Rp0</td>
+              <td><input class="form-control form-control-sm purchase-qty text-end num" type="number" min="0.01" step="0.01" value="${escapeHtml(quantity)}" aria-label="Jumlah beli" required></td>
+              <td><input class="form-control form-control-sm purchase-unit-price text-end num" type="number" min="0" step="0.01" value="${escapeHtml(unitPrice)}" aria-label="Harga per satuan beli" required></td>
+              <td class="text-end text-nowrap purchase-subtotal num">Rp0</td>
               <td class="text-end">
                 <button class="btn btn-outline-danger btn-sm btn-remove-purchase-line" type="button" aria-label="Hapus baris bahan">
                   <i class="bi bi-trash"></i>
@@ -355,7 +358,7 @@
                   <small class="text-muted">${escapeHtml(purchase.supplier || "-")}</small>
                 </td>
                 <td class="text-nowrap">${escapeHtml(purchase.purchase_date || "-")}</td>
-                <td class="text-end text-nowrap">${formatRupiah(purchase.total_amount)}</td>
+                <td class="text-end text-nowrap num">${formatRupiah(purchase.total_amount)}</td>
               </tr>
             `).join("");
           } catch (err) {
@@ -386,12 +389,23 @@
                 }
               });
               document.getElementById("explode-result").innerHTML = `
-                <div class="alert alert-success mb-0 small">
-                  <div class="fw-semibold mb-1">Perhitungan berhasil · Jadwal #${escapeHtml(result.production_run_id)}</div>
-                  <div>Pesanan LOCKED: <strong>${formatNumber(result.locked_order_count, 0)}</strong></div>
-                  <div>Bahan yang stoknya mencukupi: <strong>${formatNumber(result.skipped_stock_cukup, 0)}</strong></div>
-                  <div>Buffer 5%: <strong>${result.buffer_applied ? "Aktif" : "Tidak aktif"}</strong></div>
+                <div class="row g-2">
+                  <div class="col-12 col-sm-6">
+                    <div class="stat-card h-100">
+                      <div class="stat-label">Pesanan LOCKED</div>
+                      <div class="stat-value num">${formatNumber(result.locked_order_count, 0)}</div>
+                      <div class="stat-sub">Jadwal produksi #${formatNumber(result.production_run_id, 0)}</div>
+                    </div>
+                  </div>
+                  <div class="col-12 col-sm-6">
+                    <div class="stat-card h-100">
+                      <div class="stat-label">Stok mencukupi</div>
+                      <div class="stat-value num">${formatNumber(result.skipped_stock_cukup, 0)}</div>
+                      <div class="stat-sub">Bahan yang tidak perlu dibeli</div>
+                    </div>
+                  </div>
                 </div>
+                <p class="text-muted small mt-2 mb-0">Buffer produksi 5%: ${result.buffer_applied ? "Aktif" : "Tidak aktif"}</p>
               `;
               renderShoppingList(result.shopping_list, result.production_run_id);
               await loadProductionRuns();
@@ -458,15 +472,15 @@
               const itemName = (itemId) => rawItems.find((item) => Number(item.id) === Number(itemId))?.name || `Bahan #${itemId}`;
               document.getElementById("purchase-result").innerHTML = `
                 <div class="alert alert-success small mb-0">
-                  <div class="fw-bold mb-2">Pembelian ${escapeHtml(result.invoice_no)} tersimpan · Total ${formatRupiah(result.total_amount)}</div>
+                  <div class="fw-bold mb-2">Pembelian ${escapeHtml(result.invoice_no)} tersimpan · Total <span class="num">${formatRupiah(result.total_amount)}</span></div>
                   <div class="table-responsive">
                     <table class="table table-sm mb-0">
                       <thead><tr><th>Bahan</th><th class="text-end">Moving average</th><th class="text-end">Stok akhir</th></tr></thead>
                       <tbody>${(result.lines || []).map((line) => `
                         <tr>
                           <td>${escapeHtml(itemName(line.item_id))}</td>
-                          <td class="text-end">${formatNumber(line.old_moving_avg_cost)} &rarr; ${formatNumber(line.new_moving_avg_cost)}</td>
-                          <td class="text-end">${formatNumber(line.stock_after)}</td>
+                          <td class="text-end num">${formatNumber(line.old_moving_avg_cost)} &rarr; ${formatNumber(line.new_moving_avg_cost)}</td>
+                          <td class="text-end num">${formatNumber(line.stock_after)}</td>
                         </tr>
                       `).join("")}</tbody>
                     </table>
