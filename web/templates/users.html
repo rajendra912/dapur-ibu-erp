@@ -12,10 +12,10 @@
   <div id="app-content">
     <div id="users-alert"></div>
 
-    <div class="row g-4">
+    <div class="row g-3">
       <div class="col-12 col-lg-4">
         <div class="card-erp p-3">
-          <h2 class="h6 fw-bold mb-3"><i class="bi bi-person-plus me-2 text-warning"></i>Tambah User Baru</h2>
+          <h2 class="h6 fw-semibold mb-3">Tambah User Baru</h2>
           <form id="create-user-form">
             <div class="mb-3">
               <label for="new-username" class="form-label small fw-medium">Username</label>
@@ -28,35 +28,31 @@
             <div class="mb-3">
               <label for="new-role" class="form-label small fw-medium">Role</label>
               <select id="new-role" class="form-select form-select-sm" required>
-                <option value="">-- Pilih Role --</option>
+                <option value="">Pilih role</option>
                 <option value="ADMIN">ADMIN</option>
                 <option value="KITCHEN">KITCHEN</option>
                 <option value="WAREHOUSE">WAREHOUSE</option>
                 <option value="OWNER">OWNER</option>
               </select>
             </div>
-            <button id="btn-create-user" type="submit" class="btn btn-amber btn-sm w-100">
-              <i class="bi bi-plus-circle me-1"></i>Simpan User
-            </button>
+            <button id="btn-create-user" type="submit" class="btn btn-primary btn-sm w-100">Simpan User</button>
           </form>
         </div>
       </div>
 
       <div class="col-12 col-lg-8">
-        <div class="card-erp p-3">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h2 class="h6 fw-bold mb-0"><i class="bi bi-people me-2 text-primary"></i>Daftar Pengguna Terdaftar</h2>
-            <button id="btn-reload-users" class="btn btn-outline-secondary btn-sm" type="button">
-              <i class="bi bi-arrow-clockwise me-1"></i>Refresh
-            </button>
+        <div class="card-erp overflow-hidden">
+          <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+            <h2 class="h6 fw-semibold mb-0">Daftar Pengguna Terdaftar</h2>
+            <button id="btn-reload-users" class="btn btn-outline-secondary btn-sm" type="button">Refresh</button>
           </div>
           <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle mb-0">
-              <thead class="table-light">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
                 <tr>
-                  <th style="width: 80px;">ID</th>
+                  <th>ID</th>
                   <th>Username</th>
-                  <th style="width: 150px;">Role</th>
+                  <th>Role</th>
                 </tr>
               </thead>
               <tbody id="users-tbody">
@@ -81,17 +77,15 @@
           const tbody = document.getElementById("users-tbody");
           try {
             const list = await apiFetch("/api/users");
-            if (!Array.isArray(list) || list.length === 0) {
-              tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">Belum ada user terdaftar.</td></tr>';
-              return;
-            }
-            tbody.innerHTML = list.map((u) => `
-              <tr>
-                <td>#${escapeHtml(u.id)}</td>
-                <td class="fw-medium">${escapeHtml(u.username)}</td>
-                <td><span class="badge ${roleBadgeClass(u.role)}">${escapeHtml(u.role)}</span></td>
-              </tr>
-            `).join("");
+            tbody.innerHTML = !Array.isArray(list) || list.length === 0
+              ? '<tr><td colspan="3" class="text-center text-muted py-3">Belum ada user terdaftar.</td></tr>'
+              : list.map((u) => `
+                <tr>
+                  <td class="num text-muted">#${escapeHtml(u.id)}</td>
+                  <td class="fw-medium">${escapeHtml(u.username)}</td>
+                  <td>${statusPillHtml(u.role, roleVariant(u.role))}</td>
+                </tr>
+              `).join("");
           } catch (err) {
             showAlert("users-alert", err.message, "danger");
             tbody.innerHTML = '<tr><td colspan="3" class="text-center text-danger py-3">Gagal memuat data user.</td></tr>';

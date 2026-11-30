@@ -37,7 +37,7 @@ Setelah server aktif di `http://localhost:8080`:
    * **Leo:** `web/templates/mrp.html`
 
 ### 3. Cara Memakai `_template_modul.html` & Helper `web/static/js/api.js`
-Salin struktur dasar dari `web/templates/_template_modul.html`. Seluruh layout (Bootstrap 5.3.3 CDN, Bootstrap Icons 1.11.3 CDN, sidebar navigasi berbasis role, topbar, dan tombol Logout) sudah ditangani otomatis oleh `web/static/js/api.js`.
+Salin struktur dasar dari `web/templates/_template_modul.html`. Seluruh layout (Bootstrap 5.3.3 CDN, Bootstrap Icons 1.11.3 CDN, Google Fonts `Inter` & `JetBrains Mono`, sidebar terang monokrom berbasis role, topbar, dan tombol Logout) sudah ditangani otomatis oleh `web/static/js/api.js` dan `web/static/css/style.css`.
 
 **Daftar Helper yang Tersedia di `/static/js/api.js`:**
 * `requireAuth(allowedRoles)`:
@@ -57,8 +57,26 @@ Salin struktur dasar dari `web/templates/_template_modul.html`. Seluruh layout (
   * `getCurrentUser()` → mengembalikan `{ username, role }`
   * `formatRupiah(value)` → format angka ke `Rp ...`
   * `formatNumber(value, decimals = 2)` → format angka lokal `id-ID`
+  * `statusPillHtml(label, variant)` → merender `<span class="status-pill ...">` dengan titik indikator `6px` (`variant`: `"success"`, `"warning"`, `"danger"`, `"info"`, `"neutral"`)
   * `escapeHtml(str)` → sanitasi teks sebelum dimasukkan ke `innerHTML`
   * `showAlert(containerId, message, type = "danger")` → menampilkan Bootstrap alert (`success`, `danger`, `warning`, `info`)
+
+### 4. Standar UI & Sistem Desain (Shopify Polaris / Stripe / Refactoring UI)
+Seluruh halaman tim wajib mengikuti sistem desain di `web/static/css/style.css` agar tampil bersih, profesional, dan seragam:
+1. **Dilarang memakai emoji** di judul, tombol, label, atau pesan UI. Gunakan Bootstrap Icons secara hemat bila perlu.
+2. **Dilarang membuat kotak ikon warna-warni di kartu KPI.** Gunakan komponen standar `.stat-card`:
+   ```html
+   <div class="stat-card">
+     <div class="stat-label">Total Item Aktif</div>
+     <div class="stat-value num">24</div>
+     <div class="stat-sub">Item berstatus aktif di gudang</div>
+   </div>
+   ```
+3. **Permukaan & Hairline Border:** Gunakan `.card-erp` (`background: #FFFFFF`, `border: 1px solid #E2E5E9`, tanpa shadow tebal) untuk membungkus form dan tabel.
+4. **Angka & Uang (`.num`):** Wajib tambahkan class `.num` (`JetBrains Mono`, `tabular-nums`) dan rata kanan (`text-end`) untuk seluruh kolom angka, stok, rasio, dan Rupiah.
+5. **Status Pill (`.status-pill`):** Jangan memakai Bootstrap `.badge` warna-warni yang mencolok. Gunakan `.status-pill` atau `statusPillHtml(label, variant)` (`is-success`, `is-warning`, `is-danger`, `is-info`, atau default netral).
+6. **CTA Utama:** Gunakan `.btn-primary` (otomatis berwarna Deep Teal `--brand: #0F766E`) hanya untuk tombol aksi utama di halaman/form; aksi sekunder gunakan `.btn-outline-secondary`.
+7. **Minimalis & Bebas Inline Style:** Jangan menulis `style="..."` di tag HTML maupun membungkus elemen dengan `<div>` berlapis yang tidak perlu.
 
 **Contoh Pola Pemakaian di `<script>` Halaman Anda:**
 ```html
@@ -182,22 +200,27 @@ Salin struktur dasar dari `web/templates/_template_modul.html`. Seluruh layout (
 
 ### 1.2 Checklist Fitur UI `inventory.html`
 * [ ] Proteksi halaman dengan `requireAuth(["OWNER", "WAREHOUSE"])` dan `renderLayout("inventory.html", "Gudang & Master Bahan")`.
-* [ ] Tab/bagian **Master Satuan (Units)**: tabel daftar satuan (`id`, `code`, `name`) + form tambah satuan (`POST /api/units`).
-* [ ] Tab/bagian **Master Barang (Items)**: filter pencarian/tipe (`RAW`, `WIP`, `COMP`, `MENU`), tabel item lengkap dengan `sku`, `name`, badge `item_type`, satuan pakai/beli, `conversion_ratio`, `stock_qty`, dan `moving_avg_cost` (format Rupiah).
-* [ ] Modal/Form **Tambah & Edit Item** (`POST /api/items` dan `PUT /api/items/{id}`) dengan dropdown `usage_unit_id` & `purchase_unit_id` terisi dari `GET /api/units`, serta tombol **Nonaktifkan (Soft Delete)** (`DELETE /api/items/{id}`) dengan konfirmasi.
+* [ ] Kartu KPI memakai `.stat-card` (`.stat-label`, `.stat-value.num`, `.stat-sub`) tanpa kotak ikon warna-warni.
+* [ ] Tab/bagian **Master Barang (Items)**: filter pencarian/tipe (`RAW`, `WIP`, `COMP`, `MENU`), tabel dalam `.card-erp` dengan `.status-pill` untuk `item_type`/status stok serta `.num` untuk stok, rasio, dan `moving_avg_cost` (`formatRupiah`).
+* [ ] Modal/Form **Tambah & Edit Item** (`POST /api/items` dan `PUT /api/items/{id}`) dengan dropdown `usage_unit_id` & `purchase_unit_id` dari `GET /api/units`, serta tombol **Nonaktifkan** (`DELETE /api/items/{id}`).
 * [ ] Form/Modal **Mutasi Stok** (`POST /api/inventory/movements`) memilih `item_id`, `move_type` (`IN`, `OUT`, `WASTE`), `qty_change`, dan `unit_cost` (aktif saat `move_type === "IN"`), lalu auto-refresh daftar item.
-* [ ] **RBAC UI:** Jika `user.role === "OWNER"`, sembunyikan/nonaktifkan seluruh form dan tombol tulis/ubah/hapus (hanya mode baca).
+* [ ] Tab/bagian **Master Satuan (Units)**: tabel daftar satuan (`id`, `code`, `name`) + form tambah satuan (`POST /api/units`).
+* [ ] **RBAC UI:** Jika `user.role === "OWNER"`, sembunyikan/nonaktifkan seluruh form dan tombol tulis/ubah/hapus (mode baca).
 
 ### 1.3 Prompt Siap Tempel untuk AI Agent (Dzaki)
 
 ````text
-Buatkan file `web/templates/inventory.html` untuk modul Warehouse & Master Data pada proyek Dapur Ibu ERP.
+Buatkan file `web/templates/inventory.html` untuk modul Warehouse & Master Data pada proyek Dapur Ibu ERP dengan desain minimalis bergaya Shopify Polaris / Stripe Dashboard / Refactoring UI.
 
 ATURAN WAJIB:
-1. Gunakan struktur template `web/templates/_template_modul.html` (Bootstrap 5.3.3 CDN, Bootstrap Icons 1.11.3 CDN, `/static/css/style.css`, `/static/js/api.js`) dan letakkan seluruh UI di dalam `<div id="app-content">...</div>`.
+1. Gunakan struktur `web/templates/_template_modul.html` (Bootstrap 5.3.3 CDN, Bootstrap Icons 1.11.3 CDN, `/static/css/style.css`, `/static/js/api.js`) dan letakkan seluruh UI di dalam `<div id="app-content">...</div>` tanpa wrapper berlebih dan tanpa inline `style="..."`.
 2. Panggil `const user = requireAuth(["OWNER", "WAREHOUSE"]);` dan `renderLayout("inventory.html", "Gudang & Master Bahan");` (jalankan logika fetch hanya jika `user && !user._forbidden`).
-3. Gunakan helper `apiFetch()`, `formatRupiah()`, `formatNumber()`, `escapeHtml()`, dan `showAlert()` dari `/static/js/api.js`. Jangan pernah menulis `fetch()` manual tanpa `apiFetch()`.
-4. Jika `user.role === "OWNER"`, sembunyikan semua form/tombol Create, Update, Delete, dan Mutasi Stok (mode read-only), karena aksi tulis hanya diizinkan untuk role `WAREHOUSE`.
+3. Gunakan helper `apiFetch()`, `formatRupiah()`, `formatNumber()`, `statusPillHtml()`, `escapeHtml()`, dan `showAlert()` dari `/static/js/api.js`. Jangan menulis `fetch()` manual.
+4. ATURAN DESAIN UI (WAJIB):
+   - Dilarang memakai emoji di mana pun.
+   - Kartu KPI wajib memakai class `.stat-card` dengan `.stat-label`, `.stat-value.num`, dan `.stat-sub` (DILARANG membuat kotak ikon warna-warni).
+   - Gunakan `.card-erp` (hairline border `1px solid #E2E5E9`) untuk panel & tabel, `.num` pada seluruh kolom angka/stok/rasio/Rupiah (`text-end num`), `.status-pill` via `statusPillHtml(...)` untuk tipe item dan status stok (`AMAN` -> `success`, `MENIPIS` -> `warning`, `HABIS` -> `danger`), serta `.btn-primary` hanya untuk tombol CTA utama dan `.btn-outline-secondary` untuk tombol aksi sekunder.
+5. Jika `user.role === "OWNER"`, sembunyikan semua form/tombol Create, Update, Delete, dan Mutasi Stok (mode read-only), karena aksi tulis hanya diizinkan untuk `WAREHOUSE`.
 
 SPESIFIKASI ENDPOINT AKTUAL:
 - `GET /api/units` -> array `[{ "id": 1, "code": "gr", "name": "Gram" }]`
@@ -210,16 +233,16 @@ SPESIFIKASI ENDPOINT AKTUAL:
 - `POST /api/inventory/movements` -> body `{ "item_id": 1, "move_type": "IN|OUT|WASTE", "qty_change": 2000, "unit_cost": 40 }` -> `201` `{ "message": "Mutasi stok tercatat", "item_id": 1, "balance_after": "2000" }`
 
 FITUR UI YANG HARUS DIBUAT:
-1. Alert container `<div id="inventory-alert"></div>` untuk pesan sukses/error.
-2. Ringkasan singkat jumlah unit, item aktif, dan item stok menipis (`stock_qty <= 0`).
+1. Alert container `<div id="inventory-alert"></div>`.
+2. 3 kartu KPI `.stat-card`: Total Item Aktif, Bahan Stok Menipis (`RAW` <= 1000), dan Total Satuan.
 3. Bagian/Tab **Master Item & Stok**:
    - Pencarian berdasarkan nama/SKU dan filter `item_type` (`ALL`, `RAW`, `WIP`, `COMP`, `MENU`).
-   - Tabel item: ID, SKU, Nama, Tipe (badge warna), Satuan Pakai/Beli, Rasio Konversi, Stok Saat Ini, Moving Avg Cost (`formatRupiah`), dan tombol aksi (Mutasi Cepat, Edit, Nonaktifkan).
-   - Modal Tambah/Edit Item dengan dropdown `usage_unit_id` & `purchase_unit_id` dari `/api/units` (pastikan angka dikirim sebagai `Number`, bukan string).
+   - Tabel di dalam `.card-erp`: SKU, Nama, Tipe (`.status-pill`), Satuan Pakai/Beli, Rasio (`.num`), Stok (`.num`), Moving Avg Cost (`formatRupiah` + `.num`), Status Stok (`.status-pill`), dan tombol aksi (Mutasi, Edit, Nonaktifkan).
+   - Modal Tambah/Edit Item dengan dropdown `usage_unit_id` & `purchase_unit_id` dari `/api/units` (kirim angka sebagai `Number`).
 4. Bagian/Tab **Mutasi Stok (`IN` / `OUT` / `WASTE`)**:
-   - Form pilih Item (`item_id`), Jenis Mutasi (`IN`, `OUT`, `WASTE`), Jumlah Satuan Pakai (`qty_change`), dan `unit_cost` (per satuan pakai, tampil/aktif saat `IN`). Setelah sukses, refresh tabel item otomatis.
+   - Form pilih Item (`item_id`), Jenis Mutasi (`IN`, `OUT`, `WASTE`), Jumlah Satuan Pakai (`qty_change`), dan `unit_cost` (tampil/aktif saat `IN`), lalu refresh tabel item otomatis.
 5. Bagian/Tab **Master Satuan (`Units`)**:
-   - Tabel unit dan form tambah unit (`code`, `name`). Setelah sukses, refresh daftar unit & dropdown item.
+   - Tabel unit dan form tambah unit (`code`, `name`), lalu refresh daftar unit & dropdown item.
 ````
 
 ---
@@ -340,24 +363,28 @@ FITUR UI YANG HARUS DIBUAT:
 
 ### 2.2 Checklist Fitur UI `recipes.html`
 * [ ] Proteksi halaman dengan `requireAuth(["OWNER", "KITCHEN", "ADMIN"])` dan `renderLayout("recipes.html", "Resep & HPP")`.
-* [ ] Daftar resep (`GET /api/recipes`) menampilkan `id`, `recipe_name`, `output_item_name` + `output_item_id`, `batch_yield`, dan `std_hpp` (`formatRupiah`), serta tombol "Detail & BOM" dan "Hitung HPP".
-* [ ] Form **Buat Resep Baru** (`POST /api/recipes`) mengisi `output_item_id`, `recipe_name`, `batch_yield` (disembunyikan/disabled jika `user.role === "ADMIN"`).
-* [ ] Panel/Modal **Detail Resep & Komponen BOM** (`GET /api/recipes/{id}`) yang menampilkan daftar komponen penyusun beserta `component_type`, `qty_req`, `usage_unit`, dan `moving_avg_cost`.
-* [ ] Form dinamis (bisa tambah 1 atau banyak baris sekaligus) untuk **Tambah Komponen BOM** (`POST /api/recipes/{id}/components`) agar `std_hpp` langsung terhitung (disembunyikan jika `user.role === "ADMIN"`).
-* [ ] Panel/Modal **Rincian Kalkulasi HPP Standar** (`GET /api/recipes/{id}/hpp`) menampilkan `total_batch_cost`, `batch_yield`, `std_hpp` per output, serta tabel breakdown `unit_cost` dan `subtotal_cost` per komponen.
-* [ ] Jangan memanggil `GET /api/items` ketika `user.role !== "OWNER"` agar tidak memicu HTTP `403` (sediakan input ID item langsung dan tampilkan dropdown bantuan hanya untuk `OWNER`).
+* [ ] Daftar resep (`GET /api/recipes`) di dalam `.card-erp` dengan `.num` untuk ID, `batch_yield`, dan `std_hpp` (`formatRupiah`), serta `.status-pill` untuk status HPP.
+* [ ] Form **Buat Resep Baru** (`POST /api/recipes`) mengisi `output_item_id`, `recipe_name`, `batch_yield` (disembunyikan jika `user.role === "ADMIN"`).
+* [ ] Panel/Modal **Detail Resep & Komponen BOM** (`GET /api/recipes/{id}`) menampilkan komponen dengan `.status-pill` untuk `component_type` dan `.num` untuk `qty_req` & `moving_avg_cost`.
+* [ ] Form dinamis untuk **Tambah Komponen BOM** (`POST /api/recipes/{id}/components`) agar `std_hpp` langsung terhitung (disembunyikan jika `user.role === "ADMIN"`).
+* [ ] Panel/Modal **Rincian Kalkulasi HPP Standar** (`GET /api/recipes/{id}/hpp`) menampilkan `.stat-card` untuk `total_batch_cost`, `batch_yield`, dan `std_hpp` per output, serta tabel breakdown `.num`.
+* [ ] Jangan memanggil `GET /api/items` ketika `user.role !== "OWNER"` agar tidak memicu HTTP `403`.
 
 ### 2.3 Prompt Siap Tempel untuk AI Agent (Syarif)
 
 ````text
-Buatkan file `web/templates/recipes.html` untuk modul Recipe Builder & Kitchen Engine pada proyek Dapur Ibu ERP.
+Buatkan file `web/templates/recipes.html` untuk modul Recipe Builder & Kitchen Engine pada proyek Dapur Ibu ERP dengan desain minimalis bergaya Shopify Polaris / Stripe Dashboard / Refactoring UI.
 
 ATURAN WAJIB:
-1. Gunakan struktur template `web/templates/_template_modul.html` (Bootstrap 5.3.3 CDN, Bootstrap Icons 1.11.3 CDN, `/static/css/style.css`, `/static/js/api.js`) dan letakkan seluruh UI di dalam `<div id="app-content">...</div>`.
+1. Gunakan struktur `web/templates/_template_modul.html` (Bootstrap 5.3.3 CDN, Bootstrap Icons 1.11.3 CDN, `/static/css/style.css`, `/static/js/api.js`) dan letakkan seluruh UI di dalam `<div id="app-content">...</div>` tanpa wrapper berlebih dan tanpa inline `style="..."`.
 2. Panggil `const user = requireAuth(["OWNER", "KITCHEN", "ADMIN"]);` dan `renderLayout("recipes.html", "Resep & HPP");` (jalankan logika fetch hanya jika `user && !user._forbidden`).
-3. Gunakan helper `apiFetch()`, `formatRupiah()`, `formatNumber()`, `escapeHtml()`, dan `showAlert()` dari `/static/js/api.js`.
-4. RBAC UI: Role `ADMIN` hanya boleh melihat daftar resep, detail resep, dan HPP (sembunyikan form Buat Resep dan Tambah Komponen). Role `OWNER` dan `KITCHEN` boleh membuat resep & menambah komponen.
-5. PENTING: Endpoint `GET /api/items` hanya mengizinkan `OWNER` dan `WAREHOUSE` (jika `KITCHEN` atau `ADMIN` memanggilnya akan mendapat 403). Jadi untuk input `output_item_id` dan `component_item_id`, gunakan input angka `<input type="number">` secara langsung; Anda boleh memanggil `GET /api/items` hanya jika `user.role === "OWNER"` untuk mengisi `<datalist>` bantuan opsional.
+3. Gunakan helper `apiFetch()`, `formatRupiah()`, `formatNumber()`, `statusPillHtml()`, `escapeHtml()`, dan `showAlert()` dari `/static/js/api.js`. Jangan menulis `fetch()` manual.
+4. ATURAN DESAIN UI (WAJIB):
+   - Dilarang memakai emoji di mana pun.
+   - Ringkasan KPI/HPP wajib memakai class `.stat-card` (`.stat-label`, `.stat-value.num`, `.stat-sub`) tanpa kotak ikon warna-warni.
+   - Gunakan `.card-erp` (hairline border `1px solid #E2E5E9`) untuk panel & tabel, `.num` pada seluruh angka/yield/qty/HPP (`text-end num`), `.status-pill` via `statusPillHtml(...)` untuk `component_type` & status HPP, serta `.btn-primary` hanya untuk tombol CTA utama.
+5. RBAC UI: Role `ADMIN` hanya boleh melihat daftar resep, detail resep, dan HPP (sembunyikan form Buat Resep dan Tambah Komponen). Role `OWNER` dan `KITCHEN` boleh membuat resep & menambah komponen.
+6. PENTING: Endpoint `GET /api/items` hanya mengizinkan `OWNER` dan `WAREHOUSE` (`KITCHEN` atau `ADMIN` akan mendapat 403). Gunakan input angka `<input type="number">` langsung untuk `output_item_id` dan `component_item_id`; panggil `GET /api/items` hanya jika `user.role === "OWNER"` untuk mengisi `<datalist>` bantuan opsional.
 
 SPESIFIKASI ENDPOINT AKTUAL:
 - `GET /api/recipes` -> array `[{ "id": 1, "output_item_id": 3, "output_item_name": "Paket Nasi Ayam", "recipe_name": "Resep Paket Nasi Ayam", "batch_yield": 1, "std_hpp": 10250 }]`
@@ -368,13 +395,10 @@ SPESIFIKASI ENDPOINT AKTUAL:
 
 FITUR UI YANG HARUS DIBUAT:
 1. Alert container `<div id="recipe-alert"></div>`.
-2. Form Buat Header Resep Baru (`output_item_id`, `recipe_name`, `batch_yield`).
-3. Tabel Daftar Resep (`GET /api/recipes`) dengan kolom ID, Nama Resep, Output Item, Batch Yield, Std HPP (`formatRupiah`), serta tombol "Detail & BOM" dan "Kalkulasi HPP".
-4. Panel / Modal Detail Resep (`GET /api/recipes/{id}`):
-   - Menampilkan info resep dan tabel komponen BOM saat ini.
-   - Form dinamis tambah banyak komponen sekaligus (tombol "+ Baris Komponen" dan hapus baris) yang memanggil `POST /api/recipes/{id}/components`, lalu me-refresh detail & daftar resep.
-5. Panel / Modal Rincian Kalkulasi HPP (`GET /api/recipes/{id}/hpp`):
-   - Menampilkan Total Biaya Batch, Batch Yield, Std HPP per Output, dan tabel rincian `unit_cost` serta `subtotal_cost` setiap komponen.
+2. Form Buat Header Resep Baru dalam `.card-erp` (`output_item_id`, `recipe_name`, `batch_yield`).
+3. Tabel Daftar Resep dalam `.card-erp` (`GET /api/recipes`): ID (`.num`), Nama Resep, Output Item, Batch Yield (`.num`), Std HPP (`formatRupiah` + `.num`), Status HPP (`.status-pill`), serta tombol "Detail & BOM" dan "Hitung HPP".
+4. Panel / Modal Detail Resep (`GET /api/recipes/{id}`): tabel komponen BOM + form dinamis tambah banyak baris komponen sekaligus (`POST /api/recipes/{id}/components`), lalu refresh detail & daftar resep.
+5. Panel / Modal Rincian Kalkulasi HPP (`GET /api/recipes/{id}/hpp`): tampilkan 3 `.stat-card` ringkas (Total Biaya Batch, Batch Yield, Std HPP per Output) dan tabel breakdown `unit_cost` serta `subtotal_cost` (`.num`).
 ````
 
 ---
@@ -499,23 +523,27 @@ FITUR UI YANG HARUS DIBUAT:
 ### 3.2 Checklist Fitur UI `orders.html`
 * [ ] Proteksi halaman dengan `requireAuth(["ADMIN", "OWNER"])` dan `renderLayout("orders.html", "Pesanan & Cutoff")`.
 * [ ] Filter daftar pesanan (`status`, `event_date`, search `q`) memanggil `GET /api/orders` dan membaca `res.data`.
-* [ ] Tabel pesanan menampilkan `order_num`, `customer`, `event_date`, `cutoff_date`, badge status (`DRAFT` / `CONFIRMED` / `LOCKED` / `DONE`), indikator `editable` (Editable vs Terkunci H-2), `total_portions`, `total_value`, dan `locked_hpp_per_portion`.
-* [ ] Tombol Edit & Hapus otomatis nonaktif/tersembunyi jika `!order.editable` atau `user.role !== "ADMIN"`, plus menampilkan error jelas bila server menolak edit (`400 Bad Request`).
+* [ ] Tabel pesanan di `.card-erp` menampilkan `order_num`, `customer`, `event_date`, `cutoff_date`, `.status-pill` untuk status (`DRAFT` / `CONFIRMED` / `LOCKED` / `DONE`) dan kunci (`EDITABLE` / `TERKUNCI`), serta `.num` untuk `total_portions`, `total_value`, dan `locked_hpp_per_portion`.
+* [ ] Tombol Edit & Hapus otomatis nonaktif/tersembunyi jika `!order.editable` atau `user.role !== "ADMIN"`.
 * [ ] Modal/Form **Buat & Edit Pesanan** (`POST /api/orders` dan `PUT /api/orders/{id}`) mendukung banyak baris menu (`menu_item_id`, `portions`, `selling_price`), dibantu daftar menu dari `GET /api/recipes`.
-* [ ] Panel **Rekap Harian** (`GET /api/orders/summary?event_date=...`) menampilkan total porsi per menu.
-* [ ] Tombol **Jalankan Cutoff Manual (H-2)** (`POST /api/cron/cutoff`) untuk `ADMIN`/`OWNER` dengan konfirmasi dan menampilkan jumlah pesanan yang dikunci beserta snapshot HPP-nya.
+* [ ] Panel **Rekap Harian** (`GET /api/orders/summary?event_date=...`) memakai `.stat-card` dan tabel `.card-erp`.
+* [ ] Tombol **Picu Cutoff Manual (H-2)** (`POST /api/cron/cutoff`) untuk `ADMIN`/`OWNER` dengan konfirmasi dan menampilkan jumlah pesanan yang dikunci beserta snapshot HPP-nya.
 
 ### 3.3 Prompt Siap Tempel untuk AI Agent (Fiko)
 
 ````text
-Buatkan file `web/templates/orders.html` untuk modul Order Management & Automasi Cutoff H-2 pada proyek Dapur Ibu ERP.
+Buatkan file `web/templates/orders.html` untuk modul Order Management & Automasi Cutoff H-2 pada proyek Dapur Ibu ERP dengan desain minimalis bergaya Shopify Polaris / Stripe Dashboard / Refactoring UI.
 
 ATURAN WAJIB:
-1. Gunakan struktur template `web/templates/_template_modul.html` (Bootstrap 5.3.3 CDN, Bootstrap Icons 1.11.3 CDN, `/static/css/style.css`, `/static/js/api.js`) dan letakkan seluruh UI di dalam `<div id="app-content">...</div>`.
+1. Gunakan struktur `web/templates/_template_modul.html` (Bootstrap 5.3.3 CDN, Bootstrap Icons 1.11.3 CDN, `/static/css/style.css`, `/static/js/api.js`) dan letakkan seluruh UI di dalam `<div id="app-content">...</div>` tanpa wrapper berlebih dan tanpa inline `style="..."`.
 2. Panggil `const user = requireAuth(["ADMIN", "OWNER"]);` dan `renderLayout("orders.html", "Pesanan & Cutoff");` (jalankan logika fetch hanya jika `user && !user._forbidden`).
-3. Gunakan helper `apiFetch()`, `formatRupiah()`, `formatNumber()`, `escapeHtml()`, dan `showAlert()` dari `/static/js/api.js`.
-4. RBAC UI: Hanya role `ADMIN` yang boleh membuat, mengubah, atau menghapus pesanan (sembunyikan form/tombol Create/Edit/Delete jika `user.role === "OWNER"`). Tombol `POST /api/cron/cutoff` boleh untuk `ADMIN` dan `OWNER`.
-5. PENTING: `GET /api/orders` mengembalikan objek `{ "total": 1, "data": [...] }`, BUKAN array langsung. Status pesanan di database adalah `DRAFT`, `CONFIRMED`, `LOCKED`, `DONE` (tidak ada `OPEN`), dan gunakan boolean `order.editable` untuk menandai pesanan yang masih bisa diedit vs terkunci. Untuk daftar pilihan menu di form, panggil `GET /api/recipes` (memakai `output_item_id` & `output_item_name`) plus fallback input angka `menu_item_id` (jangan panggil `GET /api/items` karena `ADMIN` mendapat 403).
+3. Gunakan helper `apiFetch()`, `formatRupiah()`, `formatNumber()`, `statusPillHtml()`, `escapeHtml()`, dan `showAlert()` dari `/static/js/api.js`. Jangan menulis `fetch()` manual.
+4. ATURAN DESAIN UI (WAJIB):
+   - Dilarang memakai emoji di mana pun.
+   - Ringkasan KPI wajib memakai class `.stat-card` (`.stat-label`, `.stat-value.num`, `.stat-sub`) tanpa kotak ikon warna-warni.
+   - Gunakan `.card-erp` (hairline border `1px solid #E2E5E9`) untuk panel & tabel, `.num` pada nomor order/porsi/nominal/HPP, `.status-pill` via `statusPillHtml(...)` untuk status (`DRAFT` -> `neutral`, `CONFIRMED` -> `info`, `LOCKED` -> `warning`, `DONE` -> `success`) dan indikator kunci (`EDITABLE` -> `success`, `TERKUNCI H-2` -> `danger`), serta `.btn-primary` untuk CTA utama.
+5. RBAC UI: Hanya role `ADMIN` yang boleh membuat, mengubah, atau menghapus pesanan (sembunyikan form/tombol Create/Edit/Delete jika `user.role === "OWNER"`). Tombol `POST /api/cron/cutoff` boleh untuk `ADMIN` dan `OWNER`.
+6. PENTING: `GET /api/orders` mengembalikan objek `{ "total": 1, "data": [...] }`, BUKAN array langsung. Status pesanan di database adalah `DRAFT`, `CONFIRMED`, `LOCKED`, `DONE` (tidak ada `OPEN`), dan gunakan boolean `order.editable` untuk menandai pesanan yang bisa diedit vs terkunci. Untuk pilihan menu di form, panggil `GET /api/recipes` (memakai `output_item_id` & `output_item_name`) plus fallback input angka `menu_item_id` (jangan panggil `GET /api/items` karena `ADMIN` mendapat 403).
 
 SPESIFIKASI ENDPOINT AKTUAL:
 - `GET /api/orders?status=&event_date=&q=&limit=50` -> `{ "total": 1, "data": [{ "id": 1, "order_num": "ORD-...", "customer": "Bu Sari", "event_date": "2026-12-03", "cutoff_date": "2026-12-02T00:00:00+07:00", "status": "CONFIRMED", "locked_hpp_per_portion": 0, "total_portions": 50, "total_value": 1250000, "editable": true }] }`
@@ -528,10 +556,10 @@ SPESIFIKASI ENDPOINT AKTUAL:
 
 FITUR UI YANG HARUS DIBUAT:
 1. Alert container `<div id="order-alert"></div>`.
-2. Toolbar atas: filter `status` (`ALL`, `DRAFT`, `CONFIRMED`, `LOCKED`, `DONE`), filter `event_date`, pencarian `q`, dan tombol merah/amber **"Picu Cutoff Manual (H-2)"** (`POST /api/cron/cutoff`).
-3. Tabel Daftar Pesanan: Nomor Order, Customer, Tanggal Acara, Batas Cutoff (`cutoff_date`), Badge Status (`DRAFT`/`CONFIRMED`/`LOCKED`/`DONE`), Status Kunci (`order.editable ? "Bisa Diedit" : "Terkunci H-2"`), Total Porsi, Total Nilai, Snapshot HPP, serta tombol Detail, Edit, dan Hapus (tombol Edit & Hapus disabled jika `!order.editable`).
-4. Modal Detail Pesanan (`GET /api/orders/{id}`) & Modal/Form Tambah/Edit Pesanan dengan baris dinamis menu (`menu_item_id`, `portions`, `selling_price`).
-5. Panel Rekap Harian (`GET /api/orders/summary?event_date=...`) dengan input pilih tanggal untuk melihat total porsi per menu.
+2. Toolbar atas dalam `.card-erp`: filter `status` (`ALL`, `DRAFT`, `CONFIRMED`, `LOCKED`, `DONE`), filter `event_date`, pencarian `q`, tombol **"Tambah Pesanan"** (`.btn-primary`, khusus `ADMIN`), dan tombol **"Picu Cutoff Manual (H-2)"** (`.btn-outline-danger`).
+3. Tabel Daftar Pesanan dalam `.card-erp`: Nomor Order (`.num`), Customer, Tanggal Acara (`.num`), Batas Cutoff (`.num`), Status (`.status-pill`), Kunci H-2 (`.status-pill`), Total Porsi (`.num`), Total Nilai (`.num`), Snapshot HPP (`.num`), serta tombol Detail, Edit, dan Hapus (disabled jika `!order.editable`).
+4. Modal Detail Pesanan (`GET /api/orders/{id}`) & Modal Tambah/Edit Pesanan dengan baris dinamis menu (`menu_item_id`, `portions`, `selling_price`).
+5. Panel Rekap Harian (`GET /api/orders/summary?event_date=...`) dengan 3 `.stat-card` ringkas + tabel porsi per menu.
 ````
 
 ---
@@ -655,24 +683,27 @@ FITUR UI YANG HARUS DIBUAT:
 
 ### 4.2 Checklist Fitur UI `mrp.html`
 * [ ] Proteksi halaman dengan `requireAuth(["OWNER", "WAREHOUSE", "KITCHEN"])` dan `renderLayout("mrp.html", "MRP & Pembelian")`.
-* [ ] Form **Jalankan Exploding BOM** (`POST /api/mrp/explode`) dengan input `production_date` dan checkbox `apply_buffer` (Buffer 5%), menampilkan ringkasan `locked_order_count`, `skipped_stock_cukup`, dan daftar belanja hasil explode.
-* [ ] Tabel **Riwayat Production Runs** (`GET /api/mrp/production-runs`) dengan tombol "Lihat Daftar Belanja" per baris yang memanggil `GET /api/mrp/shopping-lists?production_run_id={id}`.
-* [ ] Tabel **Daftar Belanja (Shopping List)** menampilkan `raw_item_name`, `gross_req`, `stock_on_hand`, `net_req`, serta `purchase_qty_rounded` + `purchase_unit`, disertai tombol cepat **"Salin ke Form Belanja"** untuk mengisi baris nota pembelian otomatis.
-* [ ] Form **Catat Nota Pembelian** (`POST /api/purchases`) dengan `invoice_no`, `supplier`, `purchase_date`, dan daftar baris item (`item_id` dari dropdown `RAW` `GET /api/items`, `qty_purchase_unit`, `unit_price`), lalu menampilkan rincian perubahan `old_moving_avg_cost` → `new_moving_avg_cost` dan `stock_after` setelah berhasil.
-* [ ] Tabel **Riwayat Pembelian** (`GET /api/purchases`).
-* [ ] **RBAC UI:** Jika `user.role === "KITCHEN"`, hanya tampilkan panel **Riwayat Production Runs** dan sembunyikan tab/form Explode BOM, Shopping List, dan Pembelian.
+* [ ] Form **Jalankan Exploding BOM** (`POST /api/mrp/explode`) dengan `.stat-card` ringkasan `locked_order_count` & `skipped_stock_cukup`.
+* [ ] Tabel **Riwayat Production Runs** (`GET /api/mrp/production-runs`) dalam `.card-erp` dengan `.status-pill` (`PLANNED` / `DONE`) dan tombol buka daftar belanja.
+* [ ] Tabel **Daftar Belanja (Shopping List)** (`GET /api/mrp/shopping-lists?production_run_id={id}`) dengan `.num` untuk seluruh kolom angka dan tombol **"Buat Nota dari Daftar Ini"**.
+* [ ] Form **Catat Nota Pembelian** (`POST /api/purchases`) dan tabel **Riwayat Pembelian** (`GET /api/purchases`) dengan `.num` untuk angka & Rupiah.
+* [ ] **RBAC UI:** Jika `user.role === "KITCHEN"`, hanya tampilkan panel **Riwayat Production Runs**.
 
 ### 4.3 Prompt Siap Tempel untuk AI Agent (Leo)
 
 ````text
-Buatkan file `web/templates/mrp.html` untuk modul MRP Engine, Daftar Belanja & Pembelian pada proyek Dapur Ibu ERP.
+Buatkan file `web/templates/mrp.html` untuk modul MRP Engine, Daftar Belanja & Pembelian pada proyek Dapur Ibu ERP dengan desain minimalis bergaya Shopify Polaris / Stripe Dashboard / Refactoring UI.
 
 ATURAN WAJIB:
-1. Gunakan struktur template `web/templates/_template_modul.html` (Bootstrap 5.3.3 CDN, Bootstrap Icons 1.11.3 CDN, `/static/css/style.css`, `/static/js/api.js`) dan letakkan seluruh UI di dalam `<div id="app-content">...</div>`.
+1. Gunakan struktur `web/templates/_template_modul.html` (Bootstrap 5.3.3 CDN, Bootstrap Icons 1.11.3 CDN, `/static/css/style.css`, `/static/js/api.js`) dan letakkan seluruh UI di dalam `<div id="app-content">...</div>` tanpa wrapper berlebih dan tanpa inline `style="..."`.
 2. Panggil `const user = requireAuth(["OWNER", "WAREHOUSE", "KITCHEN"]);` dan `renderLayout("mrp.html", "MRP & Pembelian");` (jalankan logika fetch hanya jika `user && !user._forbidden`).
-3. Gunakan helper `apiFetch()`, `formatRupiah()`, `formatNumber()`, `escapeHtml()`, dan `showAlert()` dari `/static/js/api.js`.
-4. RBAC UI: Jika `user.role === "KITCHEN"`, hanya tampilkan tabel `GET /api/mrp/production-runs` (sembunyikan form Explode BOM, Shopping List, dan Pembelian karena endpoint tersebut hanya untuk `OWNER` & `WAREHOUSE`).
-5. Tidak ada endpoint receive PO terpisah; `POST /api/purchases` langsung menambah stok & memperbarui moving average item. Untuk pilihan bahan `RAW`, ambil dari `GET /api/items` (filter `item_type === "RAW"`) ketika role `OWNER`/`WAREHOUSE`.
+3. Gunakan helper `apiFetch()`, `formatRupiah()`, `formatNumber()`, `statusPillHtml()`, `escapeHtml()`, dan `showAlert()` dari `/static/js/api.js`. Jangan menulis `fetch()` manual.
+4. ATURAN DESAIN UI (WAJIB):
+   - Dilarang memakai emoji di mana pun.
+   - Ringkasan KPI hasil explode wajib memakai class `.stat-card` (`.stat-label`, `.stat-value.num`, `.stat-sub`) tanpa kotak ikon warna-warni.
+   - Gunakan `.card-erp` (hairline border `1px solid #E2E5E9`) untuk panel & tabel, `.num` pada seluruh kolom angka/qty/total/moving_avg_cost (`text-end num`), `.status-pill` via `statusPillHtml(...)` untuk status `PLANNED` (`info`) dan `DONE` (`success`), serta `.btn-primary` untuk tombol CTA utama.
+5. RBAC UI: Jika `user.role === "KITCHEN"`, hanya tampilkan tabel `GET /api/mrp/production-runs` (sembunyikan form Explode BOM, Shopping List, dan Pembelian karena endpoint tersebut hanya untuk `OWNER` & `WAREHOUSE`).
+6. Tidak ada endpoint receive PO terpisah; `POST /api/purchases` langsung menambah stok & memperbarui moving average item. Untuk pilihan bahan `RAW`, ambil dari `GET /api/items` (filter `item_type === "RAW"`) ketika role `OWNER`/`WAREHOUSE`.
 
 SPESIFIKASI ENDPOINT AKTUAL:
 - `POST /api/mrp/explode` -> body `{ "production_date": "YYYY-MM-DD", "apply_buffer": false }` -> `200` `{ "production_run_id": 1, "production_date": "...", "locked_order_count": 1, "menu_demand": {"3": 50}, "buffer_applied": false, "skipped_stock_cukup": 0, "shopping_list": [...] }`
@@ -683,11 +714,11 @@ SPESIFIKASI ENDPOINT AKTUAL:
 
 FITUR UI YANG HARUS DIBUAT:
 1. Alert container `<div id="mrp-alert"></div>`.
-2. Panel **Explode BOM**: input `production_date` (default hari ini), checkbox `apply_buffer` (+5%), tombol "Hitung Kebutuhan Bahan", dan ringkasan hasil (`locked_order_count`, `skipped_stock_cukup`).
-3. Panel **Jadwal Produksi (`production_runs`) & Daftar Belanja (`shopping_lists`)**:
-   - Tabel daftar production runs dengan tombol "Buka Daftar Belanja" yang memuat `GET /api/mrp/shopping-lists?production_run_id={id}`.
-   - Tabel shopping list menampilkan kebutuhan kotor, stok gudang, kebutuhan bersih, dan jumlah beli bulat (`purchase_qty_rounded` + `purchase_unit`), plus tombol "Buat Nota dari Daftar Ini" yang otomatis mengisi baris item di form Pembelian.
-4. Panel **Catat Pembelian Pasar (`POST /api/purchases`) & Riwayat Pembelian (`GET /api/purchases`)**:
-   - Form invoice (`invoice_no`, `supplier`, `purchase_date`) dengan baris item dinamis (`item_id` dropdown bahan `RAW`, `qty_purchase_unit`, `unit_price`), menampilkan estimasi total dan hasil perubahan moving average (`old_moving_avg_cost` -> `new_moving_avg_cost`) serta `stock_after` setelah submit.
+2. Panel **Explode BOM** dalam `.card-erp`: input `production_date` (default hari ini), checkbox `apply_buffer` (+5%), tombol `.btn-primary` "Hitung Kebutuhan Bahan", serta `.stat-card` ringkas untuk `locked_order_count` dan `skipped_stock_cukup`.
+3. Panel **Jadwal Produksi (`production_runs`) & Daftar Belanja (`shopping_lists`)** dalam `.card-erp`:
+   - Tabel production runs (`id`, `production_date`, `.status-pill` status) dengan tombol "Buka Daftar Belanja".
+   - Tabel shopping list (`raw_item_name`, `gross_req`, `stock_on_hand`, `net_req`, `purchase_qty_rounded` + `purchase_unit`, semua angka pakai `.num`), plus tombol "Salin ke Form Belanja" yang otomatis mengisi baris item di form Pembelian.
+4. Panel **Catat Pembelian Pasar (`POST /api/purchases`) & Riwayat Pembelian (`GET /api/purchases`)** dalam `.card-erp`:
+   - Form invoice (`invoice_no`, `supplier`, `purchase_date`) dengan baris item dinamis (`item_id` dropdown bahan `RAW`, `qty_purchase_unit`, `unit_price`), menampilkan estimasi total dan hasil perubahan moving average (`old_moving_avg_cost` -> `new_moving_avg_cost`) serta `stock_after`.
    - Tabel riwayat pembelian dari `GET /api/purchases`.
 ````

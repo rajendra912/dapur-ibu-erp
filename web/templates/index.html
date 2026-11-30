@@ -12,76 +12,48 @@
   <div id="app-content">
     <div id="dashboard-alert"></div>
 
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-      <div>
-        <h2 class="h5 fw-bold mb-1">Ringkasan Operasional Hari Ini</h2>
-        <div class="text-muted small" id="today-label">-</div>
-      </div>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div class="small text-muted" id="today-label">-</div>
       <div class="d-flex align-items-center gap-2">
         <input type="date" id="summary-date" class="form-control form-control-sm">
-        <button id="btn-refresh" class="btn btn-outline-secondary btn-sm" type="button">
-          <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
-        </button>
+        <button id="btn-refresh" class="btn btn-outline-secondary btn-sm" type="button">Muat Ulang</button>
       </div>
     </div>
 
-    <div class="row g-3 mb-4">
+    <div class="row g-3 mb-3">
       <div class="col-12 col-md-4">
-        <div class="stat-card p-3 h-100">
-          <div class="d-flex justify-content-between align-items-start">
-            <div>
-              <div class="text-muted small">Pesanan Acara</div>
-              <div class="h3 fw-bold mb-0 mt-1" id="stat-orders">0</div>
-            </div>
-            <span class="stat-icon bg-primary bg-opacity-10 text-primary">
-              <i class="bi bi-receipt"></i>
-            </span>
-          </div>
+        <div class="stat-card">
+          <div class="stat-label">Pesanan Acara</div>
+          <div class="stat-value num" id="stat-orders">0</div>
+          <div class="stat-sub">Total order pada tanggal terpilih</div>
         </div>
       </div>
-
       <div class="col-12 col-md-4">
-        <div class="stat-card p-3 h-100">
-          <div class="d-flex justify-content-between align-items-start">
-            <div>
-              <div class="text-muted small">Total Porsi</div>
-              <div class="h3 fw-bold mb-0 mt-1" id="stat-portions">0</div>
-            </div>
-            <span class="stat-icon bg-warning bg-opacity-10 text-warning">
-              <i class="bi bi-basket2"></i>
-            </span>
-          </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Porsi</div>
+          <div class="stat-value num" id="stat-portions">0</div>
+          <div class="stat-sub" id="summary-value-label">Estimasi nilai: Rp 0</div>
         </div>
       </div>
-
       <div class="col-12 col-md-4" id="card-third-stat">
-        <div class="stat-card p-3 h-100">
-          <div class="d-flex justify-content-between align-items-start">
-            <div>
-              <div class="text-muted small" id="third-stat-label">Item Aktif Gudang</div>
-              <div class="h3 fw-bold mb-0 mt-1" id="third-stat-value">-</div>
-            </div>
-            <span class="stat-icon bg-success bg-opacity-10 text-success">
-              <i class="bi bi-box-seam" id="third-stat-icon"></i>
-            </span>
-          </div>
+        <div class="stat-card">
+          <div class="stat-label" id="third-stat-label">Item Aktif Gudang</div>
+          <div class="stat-value num" id="third-stat-value">-</div>
+          <div class="stat-sub" id="third-stat-sub">Status data modul</div>
         </div>
       </div>
     </div>
 
-    <div class="row g-4">
+    <div class="row g-3">
       <div class="col-12 col-lg-7">
-        <div class="card-erp p-3 h-100">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3 class="h6 fw-bold mb-0"><i class="bi bi-list-check me-2 text-warning"></i>Rekap Menu Produksi</h3>
-            <span class="text-muted small" id="summary-value-label"></span>
-          </div>
+        <div class="card-erp overflow-hidden h-100">
+          <div class="px-3 py-2 border-bottom fw-semibold small">Rekap Menu Produksi</div>
           <div class="table-responsive">
-            <table class="table table-sm table-hover align-middle mb-0">
-              <thead class="table-light">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
                 <tr>
                   <th>Menu</th>
-                  <th class="text-end">Jumlah Order</th>
+                  <th class="text-end">Order</th>
                   <th class="text-end">Total Porsi</th>
                 </tr>
               </thead>
@@ -94,16 +66,12 @@
       </div>
 
       <div class="col-12 col-lg-5" id="panel-right-col">
-        <div class="card-erp p-3 h-100" id="inventory-alert-card">
-          <div class="d-flex justify-content-between align-items-center mb-3">
-            <h3 class="h6 fw-bold mb-0" id="right-panel-title">
-              <i class="bi bi-exclamation-triangle me-2 text-danger"></i>Peringatan Stok Menipis
-            </h3>
-            <span class="badge bg-danger-subtle text-danger" id="low-stock-count">0</span>
+        <div class="card-erp overflow-hidden h-100" id="inventory-alert-card">
+          <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+            <span class="fw-semibold small" id="right-panel-title">Peringatan Stok Menipis</span>
+            <span id="low-stock-count"></span>
           </div>
-          <div id="right-panel-body">
-            <div class="text-muted small">Memuat data...</div>
-          </div>
+          <div id="right-panel-body" class="p-3 small text-muted">Memuat data...</div>
         </div>
       </div>
     </div>
@@ -120,8 +88,7 @@
       const todayStr = new Date().toISOString().slice(0, 10);
       const dateInput = document.getElementById("summary-date");
       dateInput.value = todayStr;
-      document.getElementById("today-label").textContent =
-        `Role aktif: ${user.role} • Tanggal rekap: ${todayStr}`;
+      document.getElementById("today-label").textContent = `Role aktif: ${user.role} • Tanggal rekap: ${todayStr}`;
 
       async function loadDashboard() {
         showAlert("dashboard-alert", "");
@@ -134,105 +101,84 @@
           summaryValue = summary?.total_value || 0;
           document.getElementById("stat-orders").textContent = formatNumber(summary?.total_orders || 0, 0);
           document.getElementById("stat-portions").textContent = formatNumber(summary?.total_portions || 0, 0);
-          document.getElementById("summary-value-label").textContent =
-            `Estimasi Nilai: ${formatRupiah(summaryValue)}`;
+          document.getElementById("summary-value-label").textContent = `Estimasi nilai: ${formatRupiah(summaryValue)}`;
 
           const menus = summary?.menus || [];
           const tbody = document.getElementById("summary-menus-body");
-          if (menus.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="3" class="text-center text-muted py-3">Belum ada pesanan pada tanggal ini.</td></tr>';
-          } else {
-            tbody.innerHTML = menus.map((m) => `
+          tbody.innerHTML = menus.length === 0
+            ? '<tr><td colspan="3" class="text-center text-muted py-3">Belum ada pesanan pada tanggal ini.</td></tr>'
+            : menus.map((m) => `
               <tr>
-                <td>${escapeHtml(m.menu_name)} <small class="text-muted">(#${escapeHtml(m.menu_item_id)})</small></td>
-                <td class="text-end">${formatNumber(m.order_count, 0)}</td>
-                <td class="text-end fw-semibold">${formatNumber(m.total_portions, 0)} porsi</td>
+                <td>${escapeHtml(m.menu_name)} <span class="text-muted num">#${escapeHtml(m.menu_item_id)}</span></td>
+                <td class="text-end num">${formatNumber(m.order_count, 0)}</td>
+                <td class="text-end fw-semibold num">${formatNumber(m.total_portions, 0)}</td>
               </tr>
             `).join("");
-          }
         } catch (err) {
           showAlert("dashboard-alert", `Gagal memuat rekap pesanan: ${err.message}`, "danger");
         }
 
+        const rightBody = document.getElementById("right-panel-body");
         if (role === "OWNER" || role === "WAREHOUSE") {
           try {
             const items = await apiFetch("/api/items");
-            document.getElementById("third-stat-label").textContent = "Total Item Aktif";
+            document.getElementById("third-stat-label").textContent = "Item Aktif Gudang";
             document.getElementById("third-stat-value").textContent = formatNumber(items.length, 0);
+            document.getElementById("third-stat-sub").textContent = "Master item RAW, WIP, COMP, MENU";
 
             const rawLow = items.filter((it) => it.item_type === "RAW" && Number(it.stock_qty) <= LOW_STOCK_THRESHOLD);
-            document.getElementById("low-stock-count").textContent = String(rawLow.length);
+            document.getElementById("low-stock-count").innerHTML = statusPillHtml(
+              rawLow.length === 0 ? "AMAN" : `${rawLow.length} MENIPIS`,
+              rawLow.length === 0 ? "success" : "warning"
+            );
 
-            const panel = document.getElementById("right-panel-body");
-            if (rawLow.length === 0) {
-              panel.innerHTML = '<div class="alert alert-success py-2 mb-0 small">Semua stok bahan baku RAW dalam kondisi aman (&gt; 1.000 satuan pakai).</div>';
-            } else {
-              panel.innerHTML = `
-                <div class="table-responsive">
-                  <table class="table table-sm align-middle mb-0">
-                    <thead class="table-light">
-                      <tr>
-                        <th>Bahan</th>
-                        <th class="text-end">Stok</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      ${rawLow.map((it) => `
-                        <tr>
-                          <td>
-                            <div class="fw-medium">${escapeHtml(it.name)}</div>
-                            <small class="text-muted">${escapeHtml(it.sku || "-")}</small>
-                          </td>
-                          <td class="text-end">
-                            <span class="badge ${Number(it.stock_qty) <= 0 ? "bg-danger" : "bg-warning text-dark"}">
-                              ${formatNumber(it.stock_qty)} ${escapeHtml(it.usage_unit || "")}
-                            </span>
-                          </td>
-                        </tr>
-                      `).join("")}
-                    </tbody>
-                  </table>
-                </div>
-              `;
-            }
+            rightBody.className = rawLow.length === 0 ? "p-3 small text-muted" : "p-0";
+            rightBody.innerHTML = rawLow.length === 0
+              ? "Semua bahan baku RAW berada di atas batas minimum 1.000 satuan pakai."
+              : `<div class="table-responsive"><table class="table table-sm align-middle mb-0">
+                  <thead><tr><th>Bahan RAW</th><th class="text-end">Stok</th><th class="text-end">Status</th></tr></thead>
+                  <tbody>${rawLow.map((it) => {
+                    const qty = Number(it.stock_qty);
+                    return `<tr>
+                      <td><div class="fw-medium">${escapeHtml(it.name)}</div><div class="stat-sub">${escapeHtml(it.sku || "-")}</div></td>
+                      <td class="text-end num">${formatNumber(qty)} ${escapeHtml(it.usage_unit || "")}</td>
+                      <td class="text-end">${statusPillHtml(qty <= 0 ? "HABIS" : "MENIPIS", qty <= 0 ? "danger" : "warning")}</td>
+                    </tr>`;
+                  }).join("")}</tbody>
+                </table></div>`;
           } catch (err) {
-            document.getElementById("right-panel-body").innerHTML =
-              `<div class="alert alert-warning small mb-0">${escapeHtml(err.message)}</div>`;
+            rightBody.innerHTML = `<div class="text-danger">${escapeHtml(err.message)}</div>`;
           }
         } else if (role === "KITCHEN") {
           document.getElementById("third-stat-label").textContent = "Resep Terdaftar";
-          document.getElementById("third-stat-icon").className = "bi bi-journal-text";
-          document.getElementById("right-panel-title").innerHTML =
-            '<i class="bi bi-lightning-charge me-2 text-warning"></i>Akses Cepat Dapur';
-          document.getElementById("low-stock-count").className = "badge bg-warning text-dark";
-          document.getElementById("low-stock-count").textContent = "KITCHEN";
+          document.getElementById("third-stat-sub").textContent = "Header resep di dapur";
+          document.getElementById("right-panel-title").textContent = "Akses Cepat Dapur";
+          document.getElementById("low-stock-count").innerHTML = statusPillHtml("KITCHEN", "warning");
           try {
             const recipes = await apiFetch("/api/recipes");
             document.getElementById("third-stat-value").textContent = formatNumber(recipes.length, 0);
           } catch {
             document.getElementById("third-stat-value").textContent = "-";
           }
-          document.getElementById("right-panel-body").innerHTML = `
-            <p class="small text-muted">Pantau resep bertingkat dan jadwal produksi harian Anda:</p>
+          rightBody.innerHTML = `
+            <p class="mb-3">Kelola formula resep bertingkat dan pantau jadwal produksi harian.</p>
             <div class="d-grid gap-2">
-              <a href="/recipes.html" class="btn btn-amber btn-sm"><i class="bi bi-journal-text me-1"></i>Kelola Resep &amp; HPP</a>
-              <a href="/mrp.html" class="btn btn-outline-secondary btn-sm"><i class="bi bi-calendar2-week me-1"></i>Lihat Jadwal Produksi</a>
+              <a href="/recipes.html" class="btn btn-primary btn-sm">Buka Resep &amp; HPP</a>
+              <a href="/mrp.html" class="btn btn-outline-secondary btn-sm">Lihat Jadwal Produksi</a>
             </div>
           `;
         } else {
-          document.getElementById("third-stat-label").textContent = "Total Estimasi Nilai";
-          document.getElementById("third-stat-icon").className = "bi bi-cash-stack";
+          document.getElementById("third-stat-label").textContent = "Estimasi Nilai";
           document.getElementById("third-stat-value").textContent = formatRupiah(summaryValue);
-          document.getElementById("right-panel-title").innerHTML =
-            '<i class="bi bi-lightning-charge me-2 text-primary"></i>Akses Cepat Admin';
-          document.getElementById("low-stock-count").className = "badge bg-primary";
-          document.getElementById("low-stock-count").textContent = "ADMIN";
-          document.getElementById("right-panel-body").innerHTML = `
-            <p class="small text-muted">Kelola pesanan pelanggan, proteksi Cutoff H-2, dan akun pengguna:</p>
+          document.getElementById("third-stat-sub").textContent = "Nilai pesanan tanggal terpilih";
+          document.getElementById("right-panel-title").textContent = "Akses Cepat Admin";
+          document.getElementById("low-stock-count").innerHTML = statusPillHtml("ADMIN", "neutral");
+          rightBody.innerHTML = `
+            <p class="mb-3">Kelola pesanan pelanggan, proteksi Cutoff H-2, dan akun pengguna.</p>
             <div class="d-grid gap-2">
-              <a href="/orders.html" class="btn btn-amber btn-sm"><i class="bi bi-calendar-check me-1"></i>Kelola Pesanan &amp; Cutoff</a>
-              <a href="/recipes.html" class="btn btn-outline-secondary btn-sm"><i class="bi bi-journal-text me-1"></i>Lihat Daftar Menu &amp; HPP</a>
-              <a href="/users.html" class="btn btn-outline-secondary btn-sm"><i class="bi bi-people me-1"></i>Manajemen User</a>
+              <a href="/orders.html" class="btn btn-primary btn-sm">Buka Pesanan &amp; Cutoff</a>
+              <a href="/recipes.html" class="btn btn-outline-secondary btn-sm">Lihat Resep &amp; HPP</a>
+              <a href="/users.html" class="btn btn-outline-secondary btn-sm">Manajemen User</a>
             </div>
           `;
         }

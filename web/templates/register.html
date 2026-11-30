@@ -8,45 +8,42 @@
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
   <link href="/static/css/style.css" rel="stylesheet">
 </head>
-<body>
-  <div class="auth-bg">
-    <div class="auth-card p-4 p-md-5">
-      <div class="text-center mb-4">
-        <div class="brand-badge mb-3"><i class="bi bi-person-plus"></i></div>
-        <h1 class="h4 fw-bold mb-1">Buat Akun Baru</h1>
-        <p class="text-muted small mb-0">Daftarkan pengguna Dapur Ibu ERP</p>
+<body class="auth-bg">
+  <div class="auth-card p-4">
+    <div class="d-flex align-items-center gap-2 mb-3">
+      <span class="brand-mark brand-mark-lg"><i class="bi bi-layers-half"></i></span>
+      <div>
+        <h1 class="h5 fw-bold mb-0">Buat Akun Baru</h1>
+        <div class="stat-sub">Registrasi pengguna Dapur Ibu ERP</div>
       </div>
+    </div>
 
-      <div id="register-alert"></div>
+    <div id="register-alert"></div>
 
-      <form id="register-form">
-        <div class="mb-3">
-          <label for="username" class="form-label fw-medium">Username</label>
-          <input type="text" class="form-control" id="username" placeholder="Contoh: admin_sari" required autofocus>
-        </div>
-        <div class="mb-3">
-          <label for="password" class="form-label fw-medium">Password</label>
-          <input type="password" class="form-control" id="password" placeholder="Minimal 6 karakter" required>
-        </div>
-        <div class="mb-4">
-          <label for="role" class="form-label fw-medium">Role Pengguna</label>
-          <select id="role" class="form-select" required>
-            <option value="">-- Pilih Role --</option>
-            <option value="ADMIN">ADMIN (Pesanan & Cutoff)</option>
-            <option value="KITCHEN">KITCHEN (Resep & Dapur)</option>
-            <option value="WAREHOUSE">WAREHOUSE (Gudang, MRP & Pembelian)</option>
-            <option value="OWNER">OWNER (Monitoring & Super-Read)</option>
-          </select>
-        </div>
-        <button id="btn-submit" type="submit" class="btn btn-amber w-100 py-2 fw-semibold">
-          <i class="bi bi-check-circle me-1"></i> Daftar Sekarang
-        </button>
-      </form>
-
-      <div class="text-center mt-4 pt-3 border-top">
-        <span class="text-muted small">Sudah punya akun?</span>
-        <a href="/login.html" class="small fw-semibold text-decoration-none ms-1">Kembali ke Login</a>
+    <form id="register-form">
+      <div class="mb-3">
+        <label for="username" class="form-label small fw-medium">Username</label>
+        <input type="text" class="form-control" id="username" placeholder="Contoh: admin_sari" required autofocus>
       </div>
+      <div class="mb-3">
+        <label for="password" class="form-label small fw-medium">Password</label>
+        <input type="password" class="form-control" id="password" placeholder="Masukkan password" required>
+      </div>
+      <div class="mb-3">
+        <label for="role" class="form-label small fw-medium">Role Pengguna</label>
+        <select id="role" class="form-select" required>
+          <option value="">Pilih role</option>
+          <option value="ADMIN">ADMIN — Pesanan &amp; Cutoff</option>
+          <option value="KITCHEN">KITCHEN — Resep &amp; Dapur</option>
+          <option value="WAREHOUSE">WAREHOUSE — Gudang, MRP &amp; Pembelian</option>
+          <option value="OWNER">OWNER — Monitoring &amp; Super-Read</option>
+        </select>
+      </div>
+      <button id="btn-submit" type="submit" class="btn btn-primary w-100 fw-medium">Daftar</button>
+    </form>
+
+    <div class="text-center mt-3 pt-3 border-top small text-muted">
+      Sudah punya akun? <a href="/login.html" class="fw-medium text-decoration-none">Masuk</a>
     </div>
   </div>
 
@@ -62,7 +59,7 @@
 
       showAlert("register-alert", "");
       btn.disabled = true;
-      btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Mendaftarkan...';
+      btn.textContent = "Mendaftarkan...";
 
       try {
         const res = await apiFetch("/api/auth/register", {
@@ -71,16 +68,14 @@
           skipAuthRedirect: true,
           body: { username, password, role }
         });
-        showAlert("register-alert", (res.message || "Registrasi berhasil!") + " Mengalihkan ke halaman login...", "success");
+        showAlert("register-alert", `${res.message || "Registrasi berhasil."} Mengalihkan ke login...`, "success");
         document.getElementById("register-form").reset();
-        setTimeout(() => {
-          window.location.href = "/login.html";
-        }, 1200);
+        setTimeout(() => { window.location.href = "/login.html"; }, 1200);
       } catch (err) {
         showAlert("register-alert", err.message || "Registrasi gagal.", "danger");
       } finally {
         btn.disabled = false;
-        btn.innerHTML = '<i class="bi bi-check-circle me-1"></i> Daftar Sekarang';
+        btn.textContent = "Daftar";
       }
     });
   </script>

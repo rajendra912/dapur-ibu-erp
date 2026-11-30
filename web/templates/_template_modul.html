@@ -12,15 +12,13 @@
   <div id="app-content">
     <div id="page-alert"></div>
 
-    <div class="card-erp p-4">
-      <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h6 fw-bold mb-0">Kerangka Dasar Halaman Modul</h2>
-        <button id="btn-sample" class="btn btn-amber btn-sm" type="button">
-          <i class="bi bi-arrow-clockwise me-1"></i>Muat Data
-        </button>
+    <div class="card-erp p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 fw-semibold mb-0">Kerangka Dasar Halaman Modul</h2>
+        <button id="btn-sample" class="btn btn-primary btn-sm" type="button">Muat Data</button>
       </div>
       <p class="text-muted small mb-0">
-        Ganti konten di dalam <code>#app-content</code> ini dengan form, tabel, dan modal sesuai modul Anda.
+        Ganti isi di dalam <code>#app-content</code> dengan komponen <code>.stat-card</code>, <code>.card-erp</code>, <code>.num</code>, dan <code>.status-pill</code>.
       </p>
     </div>
   </div>
@@ -28,14 +26,11 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="/static/js/api.js"></script>
   <script>
-    // 1. Sesuaikan daftar role yang diizinkan membuka halaman ini
     const user = requireAuth(["OWNER", "ADMIN", "KITCHEN", "WAREHOUSE"]);
     if (user) {
-      // 2. Sesuaikan nama file halaman aktif (harus sama dengan menu di api.js) dan judul topbar
       renderLayout("index.html", "Judul Modul");
 
       if (!user._forbidden) {
-        // 3. Contoh memanggil API memakai apiFetch()
         document.getElementById("btn-sample").addEventListener("click", async () => {
           try {
             showAlert("page-alert", "");
