@@ -1,0 +1,803 @@
+{
+  "info": {
+    "name": "Dapur Ibu ERP - Full E2E & RBAC Collection",
+    "description": "Koleksi Postman v2.1 hasil pengujian E2E lengkap seluruh modul (Auth/RBAC, Warehouse/Master, Recipe, Order/Cutoff, MRP/Purchasing) yang telah terverifikasi terhadap MySQL lokal dan server.exe.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "adminToken", "value": "" },
+    { "key": "kitchenToken", "value": "" },
+    { "key": "warehouseToken", "value": "" },
+    { "key": "ownerToken", "value": "" },
+    { "key": "unitGrId", "value": "1" },
+    { "key": "unitKgId", "value": "2" },
+    { "key": "unitPcsId", "value": "3" },
+    { "key": "rawAyamId", "value": "1" },
+    { "key": "rawBerasId", "value": "2" },
+    { "key": "menuId", "value": "3" },
+    { "key": "recipeId", "value": "1" },
+    { "key": "orderId", "value": "1" },
+    { "key": "editableOrderId", "value": "2" },
+    { "key": "productionRunId", "value": "1" },
+    { "key": "eventDate", "value": "2026-11-30" },
+    { "key": "futureEventDate", "value": "2026-12-03" }
+  ],
+  "item": [
+    {
+      "name": "0. Health Check",
+      "item": [
+        {
+          "name": "GET Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Auth & RBAC (Rajen)",
+      "item": [
+        {
+          "name": "Register ADMIN",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin_e2e\",\n  \"password\": \"Pass12345!\",\n  \"role\": \"ADMIN\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Register KITCHEN",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"kitchen_e2e\",\n  \"password\": \"Pass12345!\",\n  \"role\": \"KITCHEN\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Register WAREHOUSE",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"warehouse_e2e\",\n  \"password\": \"Pass12345!\",\n  \"role\": \"WAREHOUSE\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Register OWNER",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"owner_e2e\",\n  \"password\": \"Pass12345!\",\n  \"role\": \"OWNER\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "Login ADMIN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.token) pm.collectionVariables.set('adminToken', d.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin_e2e\",\n  \"password\": \"Pass12345!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login KITCHEN",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.token) pm.collectionVariables.set('kitchenToken', d.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"kitchen_e2e\",\n  \"password\": \"Pass12345!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login WAREHOUSE",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.token) pm.collectionVariables.set('warehouseToken', d.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"warehouse_e2e\",\n  \"password\": \"Pass12345!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login OWNER",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.token) pm.collectionVariables.set('ownerToken', d.token);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"owner_e2e\",\n  \"password\": \"Pass12345!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "List Users (OWNER - 200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/api/users"
+          }
+        },
+        {
+          "name": "List Users (ADMIN - 200)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/users"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Master Data & Warehouse (Dzaki)",
+      "item": [
+        {
+          "name": "Create Unit - gr",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.id) pm.collectionVariables.set('unitGrId', String(d.id));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{warehouseToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"gr\",\n  \"name\": \"Gram\"\n}"
+            },
+            "url": "{{baseUrl}}/api/units"
+          }
+        },
+        {
+          "name": "Create Unit - kg",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.id) pm.collectionVariables.set('unitKgId', String(d.id));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{warehouseToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"kg\",\n  \"name\": \"Kilogram\"\n}"
+            },
+            "url": "{{baseUrl}}/api/units"
+          }
+        },
+        {
+          "name": "Create Unit - pcs",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.id) pm.collectionVariables.set('unitPcsId', String(d.id));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{warehouseToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"pcs\",\n  \"name\": \"Porsi\"\n}"
+            },
+            "url": "{{baseUrl}}/api/units"
+          }
+        },
+        {
+          "name": "List Units (OWNER)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{ownerToken}}" }],
+            "url": "{{baseUrl}}/api/units"
+          }
+        },
+        {
+          "name": "Create RAW Item - Daging Ayam",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.id) pm.collectionVariables.set('rawAyamId', String(d.id));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{warehouseToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"RAW-AYAM-E2E\",\n  \"name\": \"Daging Ayam\",\n  \"item_type\": \"RAW\",\n  \"usage_unit_id\": {{unitGrId}},\n  \"purchase_unit_id\": {{unitKgId}},\n  \"conversion_ratio\": 1000\n}"
+            },
+            "url": "{{baseUrl}}/api/items"
+          }
+        },
+        {
+          "name": "Create RAW Item - Beras Putih",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.id) pm.collectionVariables.set('rawBerasId', String(d.id));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{warehouseToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"RAW-BERAS-E2E\",\n  \"name\": \"Beras Putih\",\n  \"item_type\": \"RAW\",\n  \"usage_unit_id\": {{unitGrId}},\n  \"purchase_unit_id\": {{unitKgId}},\n  \"conversion_ratio\": 1000\n}"
+            },
+            "url": "{{baseUrl}}/api/items"
+          }
+        },
+        {
+          "name": "Create MENU Item - Paket Nasi Ayam",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.id) pm.collectionVariables.set('menuId', String(d.id));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{warehouseToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"MENU-AYAM-E2E\",\n  \"name\": \"Paket Nasi Ayam\",\n  \"item_type\": \"MENU\",\n  \"usage_unit_id\": {{unitPcsId}},\n  \"purchase_unit_id\": {{unitPcsId}},\n  \"conversion_ratio\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/items"
+          }
+        },
+        {
+          "name": "Stock IN Awal - Daging Ayam",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{warehouseToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_id\": {{rawAyamId}},\n  \"move_type\": \"IN\",\n  \"qty_change\": 2000,\n  \"unit_cost\": 40\n}"
+            },
+            "url": "{{baseUrl}}/api/inventory/movements"
+          }
+        },
+        {
+          "name": "Stock IN Awal - Beras Putih",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{warehouseToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"item_id\": {{rawBerasId}},\n  \"move_type\": \"IN\",\n  \"qty_change\": 5000,\n  \"unit_cost\": 15\n}"
+            },
+            "url": "{{baseUrl}}/api/inventory/movements"
+          }
+        },
+        {
+          "name": "List Items (WAREHOUSE)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{warehouseToken}}" }],
+            "url": "{{baseUrl}}/api/items"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Recipe & Kitchen (Syarif)",
+      "item": [
+        {
+          "name": "Create Recipe Header",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.id) pm.collectionVariables.set('recipeId', String(d.id));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{kitchenToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"output_item_id\": {{menuId}},\n  \"recipe_name\": \"Resep Paket Nasi Ayam\",\n  \"batch_yield\": 1\n}"
+            },
+            "url": "{{baseUrl}}/api/recipes"
+          }
+        },
+        {
+          "name": "Add Recipe BOM Components",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{kitchenToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"components\": [\n    { \"component_item_id\": {{rawAyamId}}, \"qty_req\": 200 },\n    { \"component_item_id\": {{rawBerasId}}, \"qty_req\": 150 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/recipes/{{recipeId}}/components"
+          }
+        },
+        {
+          "name": "List Recipes (KITCHEN)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{kitchenToken}}" }],
+            "url": "{{baseUrl}}/api/recipes"
+          }
+        },
+        {
+          "name": "Calculate Recipe HPP",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{kitchenToken}}" }],
+            "url": "{{baseUrl}}/api/recipes/{{recipeId}}/hpp"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Order & Cutoff (Fiko)",
+      "item": [
+        {
+          "name": "Create Order (Today - for Cutoff & MRP)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.id) pm.collectionVariables.set('orderId', String(d.id));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_num\": \"ORD-E2E-001\",\n  \"customer\": \"Bu Sari E2E\",\n  \"event_date\": \"{{eventDate}}\",\n  \"status\": \"CONFIRMED\",\n  \"items\": [\n    { \"menu_item_id\": {{menuId}}, \"portions\": 50, \"selling_price\": 25000 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "Create Order (Future - Editable)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.id) pm.collectionVariables.set('editableOrderId', String(d.id));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"order_num\": \"ORD-E2E-002\",\n  \"customer\": \"Pak Budi E2E\",\n  \"event_date\": \"{{futureEventDate}}\",\n  \"status\": \"DRAFT\",\n  \"items\": [\n    { \"menu_item_id\": {{menuId}}, \"portions\": 10, \"selling_price\": 25000 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "Update Editable Order",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"menu_item_id\": {{menuId}}, \"portions\": 20, \"selling_price\": 25000 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/orders/{{editableOrderId}}"
+          }
+        },
+        {
+          "name": "Delete Editable Order",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/orders/{{editableOrderId}}"
+          }
+        },
+        {
+          "name": "List Orders (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "Order Summary (ADMIN)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/orders/summary?event_date={{eventDate}}"
+          }
+        },
+        {
+          "name": "Trigger Cutoff Manual (ADMIN)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+            "url": "{{baseUrl}}/api/cron/cutoff"
+          }
+        },
+        {
+          "name": "Reject Update Locked Order (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    { \"menu_item_id\": {{menuId}}, \"portions\": 60, \"selling_price\": 25000 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/orders/{{orderId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. MRP & Purchasing (Leo)",
+      "item": [
+        {
+          "name": "MRP Explode BOM",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const d = pm.response.json();",
+                  "if (d.production_run_id) pm.collectionVariables.set('productionRunId', String(d.production_run_id));"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{warehouseToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"production_date\": \"{{eventDate}}\",\n  \"apply_buffer\": false\n}"
+            },
+            "url": "{{baseUrl}}/api/mrp/explode"
+          }
+        },
+        {
+          "name": "List Production Runs",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{warehouseToken}}" }],
+            "url": "{{baseUrl}}/api/mrp/production-runs"
+          }
+        },
+        {
+          "name": "Get Shopping List",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{warehouseToken}}" }],
+            "url": "{{baseUrl}}/api/mrp/shopping-lists?production_run_id={{productionRunId}}"
+          }
+        },
+        {
+          "name": "Create Purchase (Stock IN + Moving Avg)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{warehouseToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"invoice_no\": \"INV-E2E-001\",\n  \"supplier\": \"Pasar Induk E2E\",\n  \"purchase_date\": \"{{eventDate}}\",\n  \"items\": [\n    { \"item_id\": {{rawAyamId}}, \"qty_purchase_unit\": 8, \"unit_price\": 45000 }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/api/purchases"
+          }
+        },
+        {
+          "name": "List Purchases",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{warehouseToken}}" }],
+            "url": "{{baseUrl}}/api/purchases"
+          }
+        },
+        {
+          "name": "Verify Items After Purchase",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{warehouseToken}}" }],
+            "url": "{{baseUrl}}/api/items"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Negative RBAC Tests (401 & 403)",
+      "item": [
+        {
+          "name": "Unauth GET /api/users (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/users"
+          }
+        },
+        {
+          "name": "Unauth GET /api/items (401)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/items"
+          }
+        },
+        {
+          "name": "Cross-Role KITCHEN -> GET /api/users (403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{kitchenToken}}" }],
+            "url": "{{baseUrl}}/api/users"
+          }
+        },
+        {
+          "name": "Cross-Role WAREHOUSE -> GET /api/users (403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{warehouseToken}}" }],
+            "url": "{{baseUrl}}/api/users"
+          }
+        },
+        {
+          "name": "Cross-Role ADMIN -> POST /api/items (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/api/items"
+          }
+        },
+        {
+          "name": "Cross-Role ADMIN -> POST /api/recipes (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/api/recipes"
+          }
+        },
+        {
+          "name": "Cross-Role ADMIN -> POST /api/mrp/explode (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/api/mrp/explode"
+          }
+        },
+        {
+          "name": "Cross-Role KITCHEN -> POST /api/orders (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{kitchenToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "Cross-Role WAREHOUSE -> POST /api/orders (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{warehouseToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/api/orders"
+          }
+        },
+        {
+          "name": "Cross-Role OWNER -> POST /api/items (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{ownerToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/api/items"
+          }
+        },
+        {
+          "name": "Cross-Role OWNER -> POST /api/orders (403)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{ownerToken}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{baseUrl}}/api/orders"
+          }
+        }
+      ]
+    }
+  ]
+}
