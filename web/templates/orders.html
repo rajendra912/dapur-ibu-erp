@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pesanan & Cutoff - Dapur Ibu ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="app-content">
+    <div id="order-alert"></div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-label">Pesanan Ditampilkan</div>
+          <div class="stat-value num" id="stat-orders">0</div>
+          <div class="stat-sub">Sesuai filter aktif</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-label">Total Porsi</div>
+          <div class="stat-value num" id="stat-portions">0</div>
+          <div class="stat-sub">Akumulasi porsi pesanan</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-label">Masih Bisa Diedit</div>
+          <div class="stat-value num" id="stat-editable">0</div>
+          <div class="stat-sub">Belum terkena cutoff H-2</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3">
+        <div class="stat-card">
+          <div class="stat-label">Total Nilai</div>
+          <div class="stat-value num" id="stat-value" style="font-size: 20px;">Rp 0</div>
+          <div class="stat-sub">Estimasi omzet pesanan</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-erp p-3 mb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2">
+        <div class="d-flex flex-wrap align-items-end gap-2">
+          <div>
+            <label for="filter-status" class="form-label small fw-medium mb-1">Status</label>
+            <select id="filter-status" class="form-select form-select-sm">
+              <option value="ALL">Semua Status</option>
+              <option value="DRAFT">DRAFT</option>
+              <option value="CONFIRMED">CONFIRMED</option>
+              <option value="LOCKED">LOCKED</option>
+              <option value="DONE">DONE</option>
+            </select>
+          </div>
+          <div>
+            <label for="filter-date" class="form-label small fw-medium mb-1">Tanggal Acara</label>
+            <input type="date" id="filter-date" class="form-control form-control-sm">
+          </div>
+          <div>
+            <label for="filter-q" class="form-label small fw-medium mb-1">Cari</label>
+            <input type="text" id="filter-q" class="form-control form-control-sm" placeholder="No. order / customer">
+          </div>
+          <button id="btn-refresh" class="btn btn-outline-secondary btn-sm" type="button"><i class="bi bi-arrow-clockwise"></i> Muat Ulang</button>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button id="btn-cutoff" class="btn btn-warning btn-sm" type="button"><i class="bi bi-lock"></i> Picu Cutoff Manual (H-2)</button>
+          <button id="btn-create" class="btn btn-primary btn-sm admin-only" type="button"><i class="bi bi-plus-lg"></i> Pesanan Baru</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-erp overflow-hidden mb-3">
+      <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+        <h2 class="h6 fw-semibold mb-0">Daftar Pesanan</h2>
+        <span class="small text-muted" id="orders-count">0 pesanan</span>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>No. Order</th>
+              <th>Customer</th>
+              <th>Tanggal Acara</th>
+              <th>Batas Cutoff</th>
+              <th>Status</th>
+              <th>Kunci</th>
+              <th class="text-end">Porsi</th>
+              <th class="text-end">Nilai</th>
+              <th class="text-end">Snapshot HPP</th>
+              <th class="text-end">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="orders-tbody">
+            <tr><td colspan="10" class="text-center text-muted py-3">Memuat pesanan...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card-erp p-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+          <h2 class="h6 fw-semibold mb-1">Rekap Harian</h2>
+          <div class="small text-muted" id="summary-info">Total porsi per menu pada satu tanggal acara.</div>
+        </div>
+        <div class="d-flex align-items-end gap-2">
+          <div>
+            <label for="summary-date" class="form-label small fw-medium mb-1">Tanggal Acara</label>
+            <input type="date" id="summary-date" class="form-control form-control-sm">
+          </div>
+          <button id="btn-summary" class="btn btn-outline-secondary btn-sm" type="button">Lihat Rekap</button>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Menu</th>
+              <th class="text-end">Jumlah Order</th>
+              <th class="text-end">Total Porsi</th>
+            </tr>
+          </thead>
+          <tbody id="summary-tbody">
+            <tr><td colspan="3" class="text-center text-muted py-3">Pilih tanggal untuk melihat rekap.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="modal fade" id="detail-modal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header py-2">
+            <h5 class="modal-title h6" id="detail-title">Detail Pesanan</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body small">
+            <div class="row g-2 mb-3">
+              <div class="col-6 col-md-3"><div class="stat-sub">No. Order</div><div class="fw-medium" id="detail-ordernum">-</div></div>
+              <div class="col-6 col-md-3"><div class="stat-sub">Customer</div><div class="fw-medium" id="detail-customer">-</div></div>
+              <div class="col-6 col-md-3"><div class="stat-sub">Tanggal Acara</div><div class="fw-medium" id="detail-eventdate">-</div></div>
+              <div class="col-6 col-md-3"><div class="stat-sub">Batas Cutoff</div><div class="fw-medium" id="detail-cutoff">-</div></div>
+              <div class="col-6 col-md-3"><div class="stat-sub">Status</div><div id="detail-status">-</div></div>
+              <div class="col-6 col-md-3"><div class="stat-sub">Kunci</div><div id="detail-editable">-</div></div>
+              <div class="col-6 col-md-3"><div class="stat-sub">Total Porsi</div><div class="fw-medium num" id="detail-portions">-</div></div>
+              <div class="col-6 col-md-3"><div class="stat-sub">Total Nilai</div><div class="fw-medium num" id="detail-value">-</div></div>
+              <div class="col-12"><div class="stat-sub">Snapshot HPP per Porsi</div><div class="fw-medium num" id="detail-hpp">-</div></div>
+            </div>
+            <div class="table-responsive">
+              <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Menu</th><th class="text-end">Porsi</th><th class="text-end">Harga Jual</th><th class="text-end">Subtotal</th></tr></thead>
+                <tbody id="detail-items-body"></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="modal-footer py-2"><button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Tutup</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal fade" id="form-modal" tabindex="-1" aria-hidden="true">
+      <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+          <div class="modal-header py-2">
+            <h5 class="modal-title h6" id="form-title">Pesanan Baru</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <form id="order-form">
+            <div class="modal-body small">
+              <div class="row g-2 mb-3">
+                <div class="col-md-4">
+                  <label for="form-ordernum" class="form-label small fw-medium mb-1">No. Order (opsional)</label>
+                  <input type="text" id="form-ordernum" class="form-control form-control-sm" placeholder="Dibuat otomatis jika kosong">
+                </div>
+                <div class="col-md-4">
+                  <label for="form-customer" class="form-label small fw-medium mb-1">Customer</label>
+                  <input type="text" id="form-customer" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-2">
+                  <label for="form-eventdate" class="form-label small fw-medium mb-1">Tanggal Acara</label>
+                  <input type="date" id="form-eventdate" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-md-2">
+                  <label for="form-status" class="form-label small fw-medium mb-1">Status Awal</label>
+                  <select id="form-status" class="form-select form-select-sm">
+                    <option value="DRAFT">DRAFT</option>
+                    <option value="CONFIRMED">CONFIRMED</option>
+                  </select>
+                </div>
+              </div>
+              <datalist id="menu-options"></datalist>
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="fw-semibold">Menu Pesanan</span>
+                <button id="btn-add-row" class="btn btn-outline-primary btn-sm" type="button"><i class="bi bi-plus-lg"></i> Tambah Menu</button>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle mb-2">
+                  <thead>
+                    <tr>
+                      <th style="width: 45%;">Menu (ID dari daftar resep)</th>
+                      <th>Porsi</th>
+                      <th>Harga Jual / Porsi</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody id="form-items-body"></tbody>
+                </table>
+              </div>
+              <div class="small text-muted" id="form-hint">Pilih ID menu dari daftar resep atau ketik manual nomor item.</div>
+              <div class="mt-2 fw-semibold">Estimasi Total: <span class="num" id="form-total">Rp 0</span></div>
+            </div>
+            <div class="modal-footer py-2">
+              <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Batal</button>
+              <button type="submit" class="btn btn-primary btn-sm" id="btn-save-order">Simpan Pesanan</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/api.js"></script>
+  <script>
+    const user = requireAuth(["ADMIN", "OWNER"]);
+    if (user) {
+      renderLayout("orders.html", "Pesanan & Cutoff");
+
+      if (!user._forbidden) {
+        const canWrite = String(user.role || "").toUpperCase() === "ADMIN";
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const statusFilter = document.getElementById("filter-status");
+        const dateFilter = document.getElementById("filter-date");
+        const searchFilter = document.getElementById("filter-q");
+        const summaryDate = document.getElementById("summary-date");
+        const tbody = document.getElementById("orders-tbody");
+        const detailModal = new bootstrap.Modal(document.getElementById("detail-modal"));
+        const formModal = new bootstrap.Modal(document.getElementById("form-modal"));
+        let editingId = null;
+        let menuOptions = [];
+        let rowSeq = 0;
+
+        summaryDate.value = todayStr;
+        if (!canWrite) document.querySelectorAll(".admin-only").forEach((el) => el.classList.add("d-none"));
+
+        function fmtCutoff(value) {
+          return value ? String(value).replace("T", " ").slice(0, 16) : "-";
+        }
+
+        function statusVariant(status) {
+          switch (status) {
+            case "DRAFT": return "neutral";
+            case "CONFIRMED": return "info";
+            case "LOCKED": return "warning";
+            case "DONE": return "success";
+            default: return "neutral";
+          }
+        }
+
+        function refreshTotal() {
+          let total = 0;
+          document.querySelectorAll("#form-items-body tr").forEach((tr) => {
+            const portions = Number(tr.querySelector(".row-portions").value) || 0;
+            const price = Number(tr.querySelector(".row-price").value) || 0;
+            total += portions * price;
+          });
+          document.getElementById("form-total").textContent = formatRupiah(total);
+        }
+
+        function addItemRow(item) {
+          const data = item || {};
+          rowSeq += 1;
+          const tr = document.createElement("tr");
+          tr.dataset.row = String(rowSeq);
+          tr.innerHTML = `
+            <td><input type="number" min="1" class="form-control form-control-sm row-menu" list="menu-options" value="${Number(data.menu_item_id) || ""}" required></td>
+            <td><input type="number" min="1" class="form-control form-control-sm row-portions" value="${Number(data.portions) || ""}" required></td>
+            <td><input type="number" min="0" step="1000" class="form-control form-control-sm row-price" value="${Number(data.selling_price) || ""}" required></td>
+            <td class="text-end"><button type="button" class="btn btn-outline-danger btn-sm btn-remove-row" aria-label="Hapus baris"><i class="bi bi-trash"></i></button></td>`;
+          document.getElementById("form-items-body").appendChild(tr);
+          refreshTotal();
+        }
+
+        async function loadMenuOptions() {
+          if (menuOptions.length > 0) return;
+          try {
+            const recipes = await apiFetch("/api/recipes");
+            menuOptions = Array.isArray(recipes) ? recipes.filter((r) => Number(r.output_item_id) > 0) : [];
+          } catch (err) {
+            menuOptions = [];
+          }
+          document.getElementById("menu-options").innerHTML = menuOptions.map((r) => `
+            <option value="${escapeHtml(r.output_item_id)}">${escapeHtml(r.output_item_name || "Item #" + r.output_item_id)}</option>
+          `).join("");
+          document.getElementById("form-hint").textContent = menuOptions.length > 0
+            ? "Pilih ID menu dari daftar resep atau ketik manual nomor item."
+            : "Daftar resep belum tersedia; ketik manual nomor menu_item_id.";
+        }
+
+        async function loadOrders(clearAlert = false) {
+          if (clearAlert) showAlert("order-alert", "");
+          const params = new URLSearchParams();
+          if (statusFilter.value !== "ALL") params.set("status", statusFilter.value);
+          if (dateFilter.value) params.set("event_date", dateFilter.value);
+          if (searchFilter.value.trim()) params.set("q", searchFilter.value.trim());
+          params.set("limit", "50");
+
+          try {
+            const res = await apiFetch("/api/orders?" + params.toString());
+            const list = Array.isArray(res?.data) ? res.data : [];
+            const portions = list.reduce((sum, o) => sum + (Number(o.total_portions) || 0), 0);
+            const value = list.reduce((sum, o) => sum + (Number(o.total_value) || 0), 0);
+
+            document.getElementById("stat-orders").textContent = formatNumber(list.length, 0);
+            document.getElementById("stat-portions").textContent = formatNumber(portions, 0);
+            document.getElementById("stat-editable").textContent = formatNumber(list.filter((o) => o.editable).length, 0);
+            document.getElementById("stat-value").textContent = formatRupiah(value);
+            document.getElementById("orders-count").textContent = `${formatNumber(res?.total ?? list.length, 0)} pesanan`;
+
+            tbody.innerHTML = list.length === 0
+              ? '<tr><td colspan="10" class="text-center text-muted py-3">Belum ada pesanan yang cocok.</td></tr>'
+              : list.map((o) => {
+                const editable = Boolean(o.editable);
+                const actions = [];
+                actions.push(`<button type="button" class="btn btn-outline-secondary btn-sm" data-action="detail" data-id="${escapeHtml(o.id)}" title="Detail"><i class="bi bi-eye"></i></button>`);
+                if (canWrite) {
+                  actions.push(`<button type="button" class="btn btn-outline-primary btn-sm" data-action="edit" data-id="${escapeHtml(o.id)}" ${editable ? "" : "disabled"} title="Edit"><i class="bi bi-pencil"></i></button>`);
+                  actions.push(`<button type="button" class="btn btn-outline-danger btn-sm" data-action="delete" data-id="${escapeHtml(o.id)}" ${editable ? "" : "disabled"} title="Hapus"><i class="bi bi-trash"></i></button>`);
+                }
+                return `
+                  <tr>
+                    <td class="fw-medium">${escapeHtml(o.order_num)} <span class="text-muted num">#${escapeHtml(o.id)}</span></td>
+                    <td>${escapeHtml(o.customer)}</td>
+                    <td class="num">${escapeHtml(o.event_date)}</td>
+                    <td class="num small">${escapeHtml(fmtCutoff(o.cutoff_date))}</td>
+                    <td>${statusPillHtml(o.status || "-", statusVariant(o.status))}</td>
+                    <td>${statusPillHtml(editable ? "Bisa Diedit" : "Terkunci H-2", editable ? "success" : "warning")}</td>
+                    <td class="text-end num">${formatNumber(o.total_portions, 0)}</td>
+                    <td class="text-end num">${formatRupiah(o.total_value)}</td>
+                    <td class="text-end num">${Number(o.locked_hpp_per_portion) > 0 ? formatRupiah(o.locked_hpp_per_portion) : "-"}</td>
+                    <td class="text-end"><div class="d-flex justify-content-end gap-1">${actions.join("")}</div></td>
+                  </tr>`;
+              }).join("");
+          } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="10" class="text-center text-danger py-3">Gagal memuat pesanan: ${escapeHtml(err.message)}</td></tr>`;
+          }
+        }
+
+        async function openDetail(id) {
+          try {
+            const order = await apiFetch(`/api/orders/${id}`);
+            document.getElementById("detail-title").textContent = `Detail ${order.order_num || "Pesanan"}`;
+            document.getElementById("detail-ordernum").textContent = order.order_num || "-";
+            document.getElementById("detail-customer").textContent = order.customer || "-";
+            document.getElementById("detail-eventdate").textContent = order.event_date || "-";
+            document.getElementById("detail-cutoff").textContent = fmtCutoff(order.cutoff_date);
+            document.getElementById("detail-status").innerHTML = statusPillHtml(order.status || "-", statusVariant(order.status));
+            document.getElementById("detail-editable").innerHTML = statusPillHtml(order.editable ? "Bisa Diedit" : "Terkunci H-2", order.editable ? "success" : "warning");
+            document.getElementById("detail-portions").textContent = formatNumber(order.total_portions, 0);
+            document.getElementById("detail-value").textContent = formatRupiah(order.total_value);
+            document.getElementById("detail-hpp").textContent = Number(order.locked_hpp_per_portion) > 0 ? formatRupiah(order.locked_hpp_per_portion) : "Belum dikunci";
+            const items = Array.isArray(order.items) ? order.items : [];
+            document.getElementById("detail-items-body").innerHTML = items.length === 0
+              ? '<tr><td colspan="4" class="text-center text-muted py-3">Tidak ada rincian menu.</td></tr>'
+              : items.map((it) => `
+                <tr>
+                  <td>${escapeHtml(it.menu_name || "Item #" + it.menu_item_id)} <span class="text-muted num">#${escapeHtml(it.menu_item_id)}</span></td>
+                  <td class="text-end num">${formatNumber(it.portions, 0)}</td>
+                  <td class="text-end num">${formatRupiah(it.selling_price)}</td>
+                  <td class="text-end num">${formatRupiah(it.subtotal ?? (Number(it.portions) * Number(it.selling_price)))}</td>
+                </tr>`).join("");
+            detailModal.show();
+          } catch (err) {
+            showAlert("order-alert", `Gagal memuat detail pesanan: ${err.message}`, "danger");
+          }
+        }
+
+        async function openForm(id) {
+          editingId = id || null;
+          document.getElementById("order-form").reset();
+          document.getElementById("form-items-body").innerHTML = "";
+          document.getElementById("form-title").textContent = editingId ? "Ubah Pesanan" : "Pesanan Baru";
+          await loadMenuOptions();
+
+          if (editingId) {
+            try {
+              const order = await apiFetch(`/api/orders/${editingId}`);
+              document.getElementById("form-ordernum").value = order.order_num || "";
+              document.getElementById("form-customer").value = order.customer || "";
+              document.getElementById("form-eventdate").value = order.event_date || "";
+              document.getElementById("form-status").value = ["DRAFT", "CONFIRMED"].includes(order.status) ? order.status : "DRAFT";
+              const items = Array.isArray(order.items) ? order.items : [];
+              items.forEach(addItemRow);
+            } catch (err) {
+              showAlert("order-alert", `Gagal memuat pesanan untuk diubah: ${err.message}`, "danger");
+              return;
+            }
+          } else {
+            document.getElementById("form-eventdate").value = todayStr;
+            addItemRow();
+          }
+          if (document.querySelectorAll("#form-items-body tr").length === 0) addItemRow();
+          refreshTotal();
+          formModal.show();
+        }
+
+        async function runCutoff() {
+          if (!confirm("Jalankan cutoff H-2 sekarang? Pesanan DRAFT/CONFIRMED yang sudah lewat batas akan dikunci.")) return;
+          try {
+            const res = await apiFetch("/api/cron/cutoff", { method: "POST" });
+            const result = res?.result || {};
+            const locked = Array.isArray(result.orders) ? result.orders : [];
+            const detail = locked.slice(0, 5).map((o) => `${o.order_num}: ${formatRupiah(o.locked_hpp_per_portion)}/porsi`).join(" • ");
+            showAlert("order-alert", `Cutoff selesai: ${formatNumber(result.locked_count || 0, 0)} pesanan dikunci.${detail ? " " + detail : ""}`, "success");
+            await loadOrders();
+          } catch (err) {
+            showAlert("order-alert", `Gagal menjalankan cutoff: ${err.message}`, "danger");
+          }
+        }
+
+        async function loadSummary() {
+          const date = summaryDate.value || todayStr;
+          document.getElementById("summary-info").textContent = `Rekap pesanan tanggal ${date}.`;
+          try {
+            const res = await apiFetch("/api/orders/summary?event_date=" + encodeURIComponent(date));
+            const menus = Array.isArray(res?.menus) ? res.menus : [];
+            document.getElementById("summary-info").textContent = `${formatNumber(res?.total_orders || 0, 0)} pesanan • ${formatNumber(res?.total_portions || 0, 0)} porsi • ${formatRupiah(res?.total_value || 0)}`;
+            document.getElementById("summary-tbody").innerHTML = menus.length === 0
+              ? '<tr><td colspan="3" class="text-center text-muted py-3">Belum ada pesanan pada tanggal ini.</td></tr>'
+              : menus.map((m) => `
+                <tr>
+                  <td>${escapeHtml(m.menu_name || "Item #" + m.menu_item_id)} <span class="text-muted num">#${escapeHtml(m.menu_item_id)}</span></td>
+                  <td class="text-end num">${formatNumber(m.order_count, 0)}</td>
+                  <td class="text-end fw-semibold num">${formatNumber(m.total_portions, 0)}</td>
+                </tr>`).join("");
+          } catch (err) {
+            showAlert("order-alert", `Gagal memuat rekap harian: ${err.message}`, "danger");
+          }
+        }
+
+        document.getElementById("btn-refresh").addEventListener("click", () => loadOrders(true));
+        statusFilter.addEventListener("change", loadOrders);
+        dateFilter.addEventListener("change", loadOrders);
+        searchFilter.addEventListener("input", loadOrders);
+        document.getElementById("btn-cutoff").addEventListener("click", runCutoff);
+        document.getElementById("btn-summary").addEventListener("click", loadSummary);
+        summaryDate.addEventListener("change", loadSummary);
+        document.getElementById("btn-create").addEventListener("click", () => openForm(null));
+
+        document.getElementById("btn-add-row").addEventListener("click", () => addItemRow());
+        document.getElementById("form-items-body").addEventListener("click", (e) => {
+          if (e.target.closest(".btn-remove-row")) {
+            e.target.closest("tr").remove();
+            refreshTotal();
+          }
+        });
+        document.getElementById("form-items-body").addEventListener("input", refreshTotal);
+
+        document.getElementById("order-form").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          showAlert("order-alert", "");
+          const rows = document.querySelectorAll("#form-items-body tr");
+          const items = Array.from(rows).map((tr) => ({
+            menu_item_id: Number(tr.querySelector(".row-menu").value),
+            portions: Number(tr.querySelector(".row-portions").value),
+            selling_price: Number(tr.querySelector(".row-price").value)
+          }));
+
+          if (items.length === 0 || items.some((it) => !it.menu_item_id || !it.portions || it.portions < 0 || it.selling_price < 0)) {
+            showAlert("order-alert", "Lengkapi menu dengan ID valid, porsi lebih dari 0, dan harga jual tidak negatif.", "warning");
+            return;
+          }
+
+          const body = {
+            customer: document.getElementById("form-customer").value.trim(),
+            event_date: document.getElementById("form-eventdate").value,
+            status: document.getElementById("form-status").value,
+            items
+          };
+          const orderNum = document.getElementById("form-ordernum").value.trim();
+          if (orderNum) body.order_num = orderNum;
+
+          const btn = document.getElementById("btn-save-order");
+          btn.disabled = true;
+          try {
+            await apiFetch(editingId ? `/api/orders/${editingId}` : "/api/orders", {
+              method: editingId ? "PUT" : "POST",
+              body
+            });
+            formModal.hide();
+            showAlert("order-alert", editingId ? "Pesanan berhasil diubah." : "Pesanan berhasil dibuat.", "success");
+            await loadOrders();
+          } catch (err) {
+            const httpInfo = err.status ? ` (HTTP ${err.status})` : "";
+            showAlert("order-alert", `Gagal menyimpan pesanan${httpInfo}: ${err.message}`, "danger");
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        tbody.addEventListener("click", async (e) => {
+          const btn = e.target.closest("button[data-action]");
+          if (!btn || btn.disabled) return;
+          const id = btn.dataset.id;
+          const action = btn.dataset.action;
+
+          if (action === "detail") {
+            await openDetail(id);
+          } else if (action === "edit") {
+            await openForm(id);
+          } else if (action === "delete") {
+            if (!confirm("Hapus pesanan ini? Tindakan tidak dapat dibatalkan.")) return;
+            try {
+              await apiFetch(`/api/orders/${id}`, { method: "DELETE" });
+              showAlert("order-alert", "Pesanan berhasil dihapus.", "success");
+              await loadOrders();
+            } catch (err) {
+              const httpInfo = err.status ? ` (HTTP ${err.status})` : "";
+              showAlert("order-alert", `Gagal menghapus pesanan${httpInfo}: ${err.message}`, "danger");
+            }
+          }
+        });
+
+        loadOrders();
+        loadSummary();
+      }
+    }
+  </script>
+</body>
+</html>
