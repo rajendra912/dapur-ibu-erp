@@ -32,20 +32,40 @@ func main() {
 	authSvc := service.NewAuthService(repository.NewUserRepository(config.DB))
 	handler.NewAuthHandler(authSvc).RegisterRoutes(r, middleware.RequireRoles)
 
-	// 5. Modul MRP & Pembelian (Leo)
+	rbac := func(fn http.HandlerFunc, roles ...string) http.Handler {
+		return middleware.RequireRoles(roles...)(fn)
+	}
+
+	// 5. Modul Warehouse & Master Data (Dzaki)
+	r.Handle("/api/units", rbac(handler.GetUnits, "OWNER", "WAREHOUSE")).Methods("GET")
+	r.Handle("/api/units", rbac(handler.CreateUnit, "WAREHOUSE")).Methods("POST")
+	r.Handle("/api/items", rbac(handler.GetItems, "OWNER", "WAREHOUSE")).Methods("GET")
+	r.Handle("/api/items", rbac(handler.CreateItem, "WAREHOUSE")).Methods("POST")
+	r.Handle("/api/items/{id}", rbac(handler.UpdateItem, "WAREHOUSE")).Methods("PUT")
+	r.Handle("/api/items/{id}", rbac(handler.DeleteItem, "WAREHOUSE")).Methods("DELETE")
+	r.Handle("/api/inventory/movements", rbac(handler.RecordMovement, "WAREHOUSE")).Methods("POST")
+
+	// 6. Modul MRP & Pembelian (Leo)
 	mrpSvc := service.NewMRPService(repository.NewMRPRepo(config.DB))
 	purSvc := service.NewPurchaseService(repository.NewPurchaseRepo(config.DB))
 	handler.NewMRPHandler(mrpSvc, purSvc).RegisterRoutes(r, middleware.RequireRoles)
 
-	// 6. Modul Order Management & Automasi Cutoff H-2 (Fiko)
-	handler.RegisterOrderRoutes(r)
+	// 7. Modul Order Management & Automasi Cutoff H-2 (Fiko)
+	cutoffGuard := middleware.GuardOrderEditable(config.DB)
+	r.Handle("/api/orders", rbac(handler.ListOrders, "ADMIN", "OWNER")).Methods("GET")
+	r.Handle("/api/orders", rbac(handler.CreateOrder, "ADMIN")).Methods("POST")
+	r.Handle("/api/orders/summary", rbac(handler.GetOrderSummary, "ADMIN", "OWNER", "KITCHEN", "WAREHOUSE")).Methods("GET")
+	r.Handle("/api/orders/{id}", rbac(handler.GetOrder, "ADMIN", "OWNER")).Methods("GET")
+	r.Handle("/api/orders/{id}", middleware.RequireRoles("ADMIN")(cutoffGuard(http.HandlerFunc(handler.UpdateOrder)))).Methods("PUT", "PATCH")
+	r.Handle("/api/orders/{id}", middleware.RequireRoles("ADMIN")(cutoffGuard(http.HandlerFunc(handler.DeleteOrder)))).Methods("DELETE")
+	r.Handle("/api/cron/cutoff", rbac(handler.RunCutoff, "ADMIN", "OWNER")).Methods("POST")
 	go worker.StartCutoffWorker(config.DB)
 
-	// 7. Modul Recipe & Kitchen Engine (Syarif)
+	// 8. Modul Recipe & Kitchen Engine (Syarif)
 	recipeSvc := service.NewRecipeService(repository.NewRecipeRepo(config.DB))
 	handler.NewRecipeHandler(recipeSvc).RegisterRoutes(r, middleware.RequireRoles)
 
-	// 8. Nyalakan Server
+	// 9. Nyalakan Server
 	port := ":8080"
 	log.Printf("Server siap menerima pesanan di http://localhost%s", port)
 	log.Fatal(http.ListenAndServe(port, r))
