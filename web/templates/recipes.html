@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Resep &amp; HPP - Dapur Ibu ERP</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="/static/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <div id="app-content">
+    <div id="recipe-alert"></div>
+
+    <div class="row g-3 mb-3">
+      <div class="col-12 col-md-4">
+        <div class="stat-card">
+          <div class="stat-label">Total Resep</div>
+          <div class="stat-value num" id="stat-total-recipes">0</div>
+          <div class="stat-sub">Header resep terdaftar di dapur</div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="stat-card">
+          <div class="stat-label">HPP Terhitung</div>
+          <div class="stat-value num" id="stat-calculated-hpp">0</div>
+          <div class="stat-sub">Resep dengan nilai Std HPP &gt; 0</div>
+        </div>
+      </div>
+      <div class="col-12 col-md-4">
+        <div class="stat-card">
+          <div class="stat-label">Rata-rata Std HPP</div>
+          <div class="stat-value num fs-5" id="stat-avg-hpp">Rp 0</div>
+          <div class="stat-sub">Rata-rata HPP per output terhitung</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="create-recipe-section" class="card-erp p-3 mb-3">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h2 class="h6 fw-semibold mb-0">Buat Header Resep Baru</h2>
+          <div class="small text-muted">Buat header resep terlebih dahulu, lalu tambahkan komponen penyusun (BOM) melalui Detail &amp; BOM.</div>
+        </div>
+      </div>
+      <form id="form-create-recipe" class="row g-3 align-items-end">
+        <div class="col-12 col-md-3">
+          <label for="input-output-item-id" class="form-label small fw-medium mb-1">ID Output Item</label>
+          <input type="number" id="input-output-item-id" class="form-control form-control-sm num" min="1" step="1" list="owner-items-list" placeholder="Contoh: 3" required>
+        </div>
+        <div class="col-12 col-md-5">
+          <label for="input-recipe-name" class="form-label small fw-medium mb-1">Nama Resep</label>
+          <input type="text" id="input-recipe-name" class="form-control form-control-sm" placeholder="Contoh: Resep Paket Nasi Ayam (Batch 20 Porsi)" required>
+        </div>
+        <div class="col-12 col-md-2">
+          <label for="input-batch-yield" class="form-label small fw-medium mb-1">Batch Yield</label>
+          <input type="number" id="input-batch-yield" class="form-control form-control-sm num" min="0.01" step="any" placeholder="Contoh: 20" required>
+        </div>
+        <div class="col-12 col-md-2 d-grid">
+          <button type="submit" id="btn-create-recipe" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg"></i> Simpan Resep
+          </button>
+        </div>
+      </form>
+      <div id="owner-item-hint" class="small text-muted mt-2 d-none">
+        Daftar bantuan ID item dari Master Barang tersedia di kolom ID Output Item dan Komponen.
+      </div>
+    </div>
+
+    <div class="card-erp overflow-hidden">
+      <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+          <h2 class="h6 fw-semibold mb-0">Daftar Resep &amp; HPP Standar</h2>
+          <div class="small text-muted" id="recipes-count">0 resep</div>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <input type="search" id="search-recipe" class="form-control form-control-sm" placeholder="Cari nama resep / output / ID">
+          <button id="btn-refresh-recipes" class="btn btn-outline-secondary btn-sm text-nowrap" type="button">
+            <i class="bi bi-arrow-clockwise"></i> Muat Ulang
+          </button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th class="ps-3 text-end">ID</th>
+              <th>Nama Resep</th>
+              <th>Output Item</th>
+              <th class="text-end">Batch Yield</th>
+              <th class="text-end">Std HPP</th>
+              <th>Status HPP</th>
+              <th class="pe-3 text-end">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="recipes-tbody">
+            <tr>
+              <td colspan="7" class="text-center text-muted py-4">Memuat daftar resep...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <datalist id="owner-items-list"></datalist>
+
+    <!-- Modal Detail Resep & Komponen BOM -->
+    <div class="modal fade" id="bomModal" tabindex="-1" aria-labelledby="bomModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <div>
+              <h3 class="modal-title h6 fw-semibold mb-0" id="bomModalLabel">Detail Resep &amp; Komponen BOM</h3>
+              <div class="small text-muted" id="bom-modal-subtitle">-</div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          </div>
+          <div class="modal-body">
+            <div id="bom-modal-alert"></div>
+
+            <div class="row g-2 mb-3">
+              <div class="col-6 col-md-3">
+                <div class="stat-card">
+                  <div class="stat-label">ID Resep</div>
+                  <div class="stat-value num fs-5" id="bom-info-id">-</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="stat-card">
+                  <div class="stat-label">Output Item ID</div>
+                  <div class="stat-value num fs-5" id="bom-info-output">-</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="stat-card">
+                  <div class="stat-label">Batch Yield</div>
+                  <div class="stat-value num fs-5" id="bom-info-yield">-</div>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="stat-card">
+                  <div class="stat-label">Std HPP</div>
+                  <div class="stat-value num fs-5" id="bom-info-hpp">-</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-erp overflow-hidden mb-3">
+              <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+                <span class="fw-semibold small">Komponen Penyusun (BOM)</span>
+                <span class="small text-muted" id="bom-components-count">0 komponen</span>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th class="ps-3 text-end">Item ID</th>
+                      <th>Nama Komponen</th>
+                      <th>Tipe</th>
+                      <th class="text-end">Qty Dibutuhkan</th>
+                      <th class="text-end">Moving Avg Cost</th>
+                      <th class="pe-3 text-end">Est. Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bom-components-tbody">
+                    <tr>
+                      <td colspan="6" class="text-center text-muted py-3">Memuat komponen...</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div id="add-components-section" class="card-erp p-3">
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <div>
+                  <h4 class="h6 fw-semibold mb-0">Tambah Komponen BOM</h4>
+                  <div class="small text-muted">Menambahkan komponen otomatis memperbarui nilai Std HPP resep.</div>
+                </div>
+                <button type="button" id="btn-add-comp-row" class="btn btn-outline-secondary btn-sm">
+                  <i class="bi bi-plus"></i> Tambah Baris
+                </button>
+              </div>
+
+              <form id="form-add-components">
+                <div id="comp-rows-container" class="d-flex flex-column gap-2 mb-3"></div>
+                <div class="d-flex justify-content-end gap-2">
+                  <button type="button" id="btn-reset-comp-rows" class="btn btn-outline-secondary btn-sm">Reset Baris</button>
+                  <button type="submit" id="btn-submit-components" class="btn btn-primary btn-sm">
+                    <i class="bi bi-check-lg"></i> Simpan Komponen
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" id="btn-bom-to-hpp" class="btn btn-outline-secondary btn-sm">
+              <i class="bi bi-calculator"></i> Hitung &amp; Lihat HPP
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Rincian Kalkulasi HPP Standar -->
+    <div class="modal fade" id="hppModal" tabindex="-1" aria-labelledby="hppModalLabel" aria-hidden="true">
+      <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+          <div class="modal-header">
+            <div>
+              <h3 class="modal-title h6 fw-semibold mb-0" id="hppModalLabel">Rincian Kalkulasi HPP Standar</h3>
+              <div class="small text-muted" id="hpp-modal-subtitle">-</div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+          </div>
+          <div class="modal-body">
+            <div id="hpp-modal-alert"></div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-12 col-md-4">
+                <div class="stat-card">
+                  <div class="stat-label">Total Biaya Batch</div>
+                  <div class="stat-value num fs-5" id="hpp-total-batch">Rp 0</div>
+                  <div class="stat-sub">Akumulasi seluruh komponen</div>
+                </div>
+              </div>
+              <div class="col-12 col-md-4">
+                <div class="stat-card">
+                  <div class="stat-label">Batch Yield</div>
+                  <div class="stat-value num fs-5" id="hpp-batch-yield">0</div>
+                  <div class="stat-sub">Jumlah output per batch</div>
+                </div>
+              </div>
+              <div class="col-12 col-md-4">
+                <div class="stat-card">
+                  <div class="stat-label">Std HPP per Output</div>
+                  <div class="stat-value num fs-5" id="hpp-std-output">Rp 0</div>
+                  <div class="stat-sub">Total Biaya Batch / Batch Yield</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="card-erp overflow-hidden">
+              <div class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+                <span class="fw-semibold small">Breakdown Biaya Komponen</span>
+                <span class="small text-muted" id="hpp-components-count">0 komponen</span>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                  <thead>
+                    <tr>
+                      <th class="ps-3 text-end">Item ID</th>
+                      <th>Komponen</th>
+                      <th>Tipe</th>
+                      <th class="text-end">Qty</th>
+                      <th class="text-end">Harga Satuan</th>
+                      <th class="pe-3 text-end">Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody id="hpp-components-tbody">
+                    <tr>
+                      <td colspan="6" class="text-center text-muted py-3">Memuat kalkulasi HPP...</td>
+                    </tr>
+                  </tbody>
+                  <tfoot>
+                    <tr class="table-light fw-semibold">
+                      <td colspan="5" class="ps-3 text-end">Total Biaya Batch</td>
+                      <td class="pe-3 text-end num" id="hpp-table-total">Rp 0</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Tutup</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/static/js/api.js"></script>
+  <script>
+    const user = requireAuth(["OWNER", "KITCHEN", "ADMIN"]);
+    if (user) {
+      renderLayout("recipes.html", "Resep & HPP");
+
+      if (!user._forbidden) {
+        const role = String(user.role || "").toUpperCase();
+        const canWrite = role === "OWNER" || role === "KITCHEN";
+
+        let allRecipes = [];
+        let activeRecipe = null;
+
+        const bomModalEl = document.getElementById("bomModal");
+        const hppModalEl = document.getElementById("hppModal");
+        const bomModal = new bootstrap.Modal(bomModalEl);
+        const hppModal = new bootstrap.Modal(hppModalEl);
+
+        if (!canWrite) {
+          document.getElementById("create-recipe-section").classList.add("d-none");
+          document.getElementById("add-components-section").classList.add("d-none");
+        }
+
+        function itemTypeVariant(type) {
+          switch (String(type || "").toUpperCase()) {
+            case "RAW": return "neutral";
+            case "WIP": return "warning";
+            case "COMP": return "info";
+            case "MENU": return "success";
+            default: return "neutral";
+          }
+        }
+
+        function hppStatusPill(stdHpp) {
+          return Number(stdHpp) > 0
+            ? statusPillHtml("TERHITUNG", "success")
+            : statusPillHtml("BELUM DIHITUNG", "warning");
+        }
+
+        async function loadOwnerItemHints() {
+          if (role !== "OWNER") return;
+          try {
+            const items = await apiFetch("/api/items");
+            if (!Array.isArray(items) || items.length === 0) return;
+            const datalist = document.getElementById("owner-items-list");
+            datalist.innerHTML = items
+              .map((it) => {
+                const label = `#${it.id} - ${it.name} (${it.item_type}${it.usage_unit ? ", " + it.usage_unit : ""})`;
+                return `<option value="${escapeHtml(it.id)}">${escapeHtml(label)}</option>`;
+              })
+              .join("");
+            document.getElementById("owner-item-hint").classList.remove("d-none");
+          } catch {
+            // Bantuan opsional untuk OWNER; abaikan jika gagal agar tidak mengganggu alur utama.
+          }
+        }
+
+        function updateKpiCards(recipes) {
+          const total = recipes.length;
+          const calculated = recipes.filter((r) => Number(r.std_hpp) > 0);
+          const avgHpp = calculated.length > 0
+            ? calculated.reduce((sum, r) => sum + Number(r.std_hpp || 0), 0) / calculated.length
+            : 0;
+
+          document.getElementById("stat-total-recipes").textContent = formatNumber(total, 0);
+          document.getElementById("stat-calculated-hpp").textContent = formatNumber(calculated.length, 0);
+          document.getElementById("stat-avg-hpp").textContent = formatRupiah(avgHpp);
+        }
+
+        function renderRecipesTable() {
+          const query = document.getElementById("search-recipe").value.trim().toLowerCase();
+          const filtered = allRecipes.filter((rec) => {
+            if (!query) return true;
+            const haystack = `${rec.id} ${rec.recipe_name || ""} ${rec.output_item_name || ""} ${rec.output_item_id || ""}`.toLowerCase();
+            return haystack.includes(query);
+          });
+
+          document.getElementById("recipes-count").textContent = `${filtered.length} dari ${allRecipes.length} resep`;
+          const tbody = document.getElementById("recipes-tbody");
+
+          if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="7" class="text-center text-muted py-4">Tidak ada data resep ditemukan.</td></tr>`;
+            return;
+          }
+
+          tbody.innerHTML = filtered
+            .map((rec) => {
+              const outputName = rec.output_item_name
+                ? `${escapeHtml(rec.output_item_name)} <span class="text-muted num">(#${escapeHtml(rec.output_item_id)})</span>`
+                : `<span class="num">#${escapeHtml(rec.output_item_id)}</span>`;
+
+              return `
+                <tr>
+                  <td class="ps-3 text-end num">${escapeHtml(rec.id)}</td>
+                  <td class="fw-medium">${escapeHtml(rec.recipe_name)}</td>
+                  <td>${outputName}</td>
+                  <td class="text-end num">${formatNumber(rec.batch_yield)}</td>
+                  <td class="text-end num">${formatRupiah(rec.std_hpp)}</td>
+                  <td>${hppStatusPill(rec.std_hpp)}</td>
+                  <td class="pe-3 text-end text-nowrap">
+                    <button type="button" class="btn btn-outline-secondary btn-sm me-1 btn-open-bom" data-id="${escapeHtml(rec.id)}">
+                      <i class="bi bi-diagram-3"></i> Detail &amp; BOM
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm btn-open-hpp" data-id="${escapeHtml(rec.id)}">
+                      <i class="bi bi-calculator"></i> Hitung HPP
+                    </button>
+                  </td>
+                </tr>
+              `;
+            })
+            .join("");
+        }
+
+        async function loadRecipes(silent = false) {
+          if (!silent) showAlert("recipe-alert", "");
+          try {
+            const data = await apiFetch("/api/recipes");
+            allRecipes = Array.isArray(data) ? data : [];
+            updateKpiCards(allRecipes);
+            renderRecipesTable();
+          } catch (err) {
+            showAlert("recipe-alert", err.message, "danger");
+            document.getElementById("recipes-tbody").innerHTML =
+              `<tr><td colspan="7" class="text-center text-danger py-4">Gagal memuat daftar resep.</td></tr>`;
+          }
+        }
+
+        function createComponentRow() {
+          const row = document.createElement("div");
+          row.className = "row g-2 align-items-end comp-input-row";
+          row.innerHTML = `
+            <div class="col-6 col-md-5">
+              <label class="form-label small fw-medium mb-1">ID Komponen Item</label>
+              <input type="number" class="form-control form-control-sm num comp-item-id" min="1" step="1" list="owner-items-list" placeholder="Contoh: 1" required>
+            </div>
+            <div class="col-4 col-md-5">
+              <label class="form-label small fw-medium mb-1">Qty Dibutuhkan</label>
+              <input type="number" class="form-control form-control-sm num comp-qty-req" min="0.01" step="any" placeholder="Contoh: 200" required>
+            </div>
+            <div class="col-2 d-grid">
+              <button type="button" class="btn btn-outline-danger btn-sm btn-remove-comp-row" title="Hapus baris">
+                <i class="bi bi-trash"></i>
+              </button>
+            </div>
+          `;
+          return row;
+        }
+
+        function resetComponentRows() {
+          const container = document.getElementById("comp-rows-container");
+          container.innerHTML = "";
+          container.appendChild(createComponentRow());
+        }
+
+        function renderBomDetail(rec) {
+          activeRecipe = rec;
+          const outputText = rec.output_item_name
+            ? `${rec.output_item_name} (#${rec.output_item_id})`
+            : `Item #${rec.output_item_id}`;
+
+          document.getElementById("bom-modal-subtitle").textContent = `${rec.recipe_name} — Output: ${outputText}`;
+          document.getElementById("bom-info-id").textContent = `#${rec.id}`;
+          document.getElementById("bom-info-output").textContent = `#${rec.output_item_id}`;
+          document.getElementById("bom-info-yield").textContent = formatNumber(rec.batch_yield);
+          document.getElementById("bom-info-hpp").textContent = formatRupiah(rec.std_hpp);
+
+          const components = Array.isArray(rec.components) ? rec.components : [];
+          document.getElementById("bom-components-count").textContent = `${components.length} komponen`;
+          const tbody = document.getElementById("bom-components-tbody");
+
+          if (components.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Belum ada komponen penyusun pada resep ini.</td></tr>`;
+            return;
+          }
+
+          tbody.innerHTML = components
+            .map((comp) => {
+              const unitLabel = comp.usage_unit ? ` ${escapeHtml(comp.usage_unit)}` : "";
+              const estSubtotal = Number(comp.qty_req || 0) * Number(comp.moving_avg_cost || 0);
+              return `
+                <tr>
+                  <td class="ps-3 text-end num">${escapeHtml(comp.component_item_id)}</td>
+                  <td class="fw-medium">${escapeHtml(comp.component_name || "Item #" + comp.component_item_id)}</td>
+                  <td>${statusPillHtml(comp.component_type || "-", itemTypeVariant(comp.component_type))}</td>
+                  <td class="text-end num">${formatNumber(comp.qty_req)}${unitLabel}</td>
+                  <td class="text-end num">${formatRupiah(comp.moving_avg_cost)}</td>
+                  <td class="pe-3 text-end num">${formatRupiah(estSubtotal)}</td>
+                </tr>
+              `;
+            })
+            .join("");
+        }
+
+        async function openBomModal(recipeId) {
+          showAlert("bom-modal-alert", "");
+          document.getElementById("bom-components-tbody").innerHTML =
+            `<tr><td colspan="6" class="text-center text-muted py-3">Memuat detail resep...</td></tr>`;
+          if (canWrite) resetComponentRows();
+          bomModal.show();
+
+          try {
+            const detail = await apiFetch(`/api/recipes/${recipeId}`);
+            renderBomDetail(detail);
+          } catch (err) {
+            showAlert("bom-modal-alert", err.message, "danger");
+            document.getElementById("bom-components-tbody").innerHTML =
+              `<tr><td colspan="6" class="text-center text-danger py-3">Gagal memuat komponen resep.</td></tr>`;
+          }
+        }
+
+        async function openHppModal(recipeId) {
+          showAlert("hpp-modal-alert", "");
+          document.getElementById("hpp-modal-subtitle").textContent = `Resep #${recipeId}`;
+          document.getElementById("hpp-total-batch").textContent = "Rp 0";
+          document.getElementById("hpp-batch-yield").textContent = "0";
+          document.getElementById("hpp-std-output").textContent = "Rp 0";
+          document.getElementById("hpp-table-total").textContent = "Rp 0";
+          document.getElementById("hpp-components-tbody").innerHTML =
+            `<tr><td colspan="6" class="text-center text-muted py-3">Menghitung HPP standar...</td></tr>`;
+          hppModal.show();
+
+          try {
+            const hpp = await apiFetch(`/api/recipes/${recipeId}/hpp`);
+            document.getElementById("hpp-modal-subtitle").textContent =
+              `${hpp.recipe_name} (Resep #${hpp.recipe_id}, Output Item #${hpp.output_item_id})`;
+            document.getElementById("hpp-total-batch").textContent = formatRupiah(hpp.total_batch_cost);
+            document.getElementById("hpp-batch-yield").textContent = formatNumber(hpp.batch_yield);
+            document.getElementById("hpp-std-output").textContent = formatRupiah(hpp.std_hpp);
+            document.getElementById("hpp-table-total").textContent = formatRupiah(hpp.total_batch_cost);
+
+            const comps = Array.isArray(hpp.components) ? hpp.components : [];
+            document.getElementById("hpp-components-count").textContent = `${comps.length} komponen`;
+            const tbody = document.getElementById("hpp-components-tbody");
+
+            if (comps.length === 0) {
+              tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-3">Resep belum memiliki komponen untuk dihitung.</td></tr>`;
+            } else {
+              tbody.innerHTML = comps
+                .map((comp) => {
+                  const unitLabel = comp.usage_unit ? ` ${escapeHtml(comp.usage_unit)}` : "";
+                  return `
+                    <tr>
+                      <td class="ps-3 text-end num">${escapeHtml(comp.component_item_id)}</td>
+                      <td class="fw-medium">${escapeHtml(comp.component_name || "Item #" + comp.component_item_id)}</td>
+                      <td>${statusPillHtml(comp.component_type || "-", itemTypeVariant(comp.component_type))}</td>
+                      <td class="text-end num">${formatNumber(comp.qty_req)}${unitLabel}</td>
+                      <td class="text-end num">${formatRupiah(comp.unit_cost)}</td>
+                      <td class="pe-3 text-end num">${formatRupiah(comp.subtotal_cost)}</td>
+                    </tr>
+                  `;
+                })
+                .join("");
+            }
+
+            await loadRecipes(true);
+          } catch (err) {
+            showAlert("hpp-modal-alert", err.message, "danger");
+            document.getElementById("hpp-components-tbody").innerHTML =
+              `<tr><td colspan="6" class="text-center text-danger py-3">Gagal menghitung HPP resep.</td></tr>`;
+          }
+        }
+
+        // Event: Buat Header Resep Baru
+        document.getElementById("form-create-recipe").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (!canWrite) return;
+
+          const outputItemId = Number(document.getElementById("input-output-item-id").value);
+          const recipeName = document.getElementById("input-recipe-name").value.trim();
+          const batchYield = Number(document.getElementById("input-batch-yield").value);
+
+          if (!Number.isInteger(outputItemId) || outputItemId <= 0) {
+            showAlert("recipe-alert", "ID Output Item harus berupa bilangan bulat positif.", "warning");
+            return;
+          }
+          if (!recipeName) {
+            showAlert("recipe-alert", "Nama resep wajib diisi.", "warning");
+            return;
+          }
+          if (!(batchYield > 0)) {
+            showAlert("recipe-alert", "Batch yield harus lebih dari 0.", "warning");
+            return;
+          }
+
+          const btn = document.getElementById("btn-create-recipe");
+          btn.disabled = true;
+          try {
+            showAlert("recipe-alert", "");
+            const created = await apiFetch("/api/recipes", {
+              method: "POST",
+              body: {
+                output_item_id: outputItemId,
+                recipe_name: recipeName,
+                batch_yield: batchYield
+              }
+            });
+            e.target.reset();
+            showAlert("recipe-alert", `Resep "${created.recipe_name}" (#${created.id}) berhasil dibuat.`, "success");
+            await loadRecipes(true);
+          } catch (err) {
+            showAlert("recipe-alert", err.message, "danger");
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        // Event: Filter & Refresh Tabel Resep
+        document.getElementById("search-recipe").addEventListener("input", renderRecipesTable);
+        document.getElementById("btn-refresh-recipes").addEventListener("click", () => loadRecipes(false));
+
+        // Event: Tombol Aksi di Tabel Resep
+        document.getElementById("recipes-tbody").addEventListener("click", (e) => {
+          const bomBtn = e.target.closest(".btn-open-bom");
+          if (bomBtn) {
+            openBomModal(Number(bomBtn.dataset.id));
+            return;
+          }
+          const hppBtn = e.target.closest(".btn-open-hpp");
+          if (hppBtn) {
+            openHppModal(Number(hppBtn.dataset.id));
+          }
+        });
+
+        // Event: Baris Dinamis Tambah Komponen BOM
+        document.getElementById("btn-add-comp-row").addEventListener("click", () => {
+          document.getElementById("comp-rows-container").appendChild(createComponentRow());
+        });
+
+        document.getElementById("btn-reset-comp-rows").addEventListener("click", () => {
+          showAlert("bom-modal-alert", "");
+          resetComponentRows();
+        });
+
+        document.getElementById("comp-rows-container").addEventListener("click", (e) => {
+          const removeBtn = e.target.closest(".btn-remove-comp-row");
+          if (!removeBtn) return;
+          const container = document.getElementById("comp-rows-container");
+          if (container.querySelectorAll(".comp-input-row").length <= 1) {
+            removeBtn.closest(".comp-input-row").querySelectorAll("input").forEach((inp) => { inp.value = ""; });
+            return;
+          }
+          removeBtn.closest(".comp-input-row").remove();
+        });
+
+        // Event: Submit Komponen BOM
+        document.getElementById("form-add-components").addEventListener("submit", async (e) => {
+          e.preventDefault();
+          if (!canWrite || !activeRecipe) return;
+
+          const rows = Array.from(document.querySelectorAll("#comp-rows-container .comp-input-row"));
+          const components = [];
+
+          for (const row of rows) {
+            const componentItemId = Number(row.querySelector(".comp-item-id").value);
+            const qtyReq = Number(row.querySelector(".comp-qty-req").value);
+
+            if (!Number.isInteger(componentItemId) || componentItemId <= 0) {
+              showAlert("bom-modal-alert", "Setiap baris harus memiliki ID Komponen Item berupa bilangan bulat positif.", "warning");
+              return;
+            }
+            if (!(qtyReq > 0)) {
+              showAlert("bom-modal-alert", "Setiap baris harus memiliki Qty Dibutuhkan lebih dari 0.", "warning");
+              return;
+            }
+            if (componentItemId === Number(activeRecipe.output_item_id)) {
+              showAlert("bom-modal-alert", "ID Komponen tidak boleh sama dengan ID Output Item resep.", "warning");
+              return;
+            }
+            components.push({ component_item_id: componentItemId, qty_req: qtyReq });
+          }
+
+          if (components.length === 0) {
+            showAlert("bom-modal-alert", "Tambahkan minimal satu komponen resep.", "warning");
+            return;
+          }
+
+          const btn = document.getElementById("btn-submit-components");
+          btn.disabled = true;
+          try {
+            showAlert("bom-modal-alert", "");
+            await apiFetch(`/api/recipes/${activeRecipe.id}/components`, {
+              method: "POST",
+              body: { components }
+            });
+            resetComponentRows();
+            const updatedDetail = await apiFetch(`/api/recipes/${activeRecipe.id}`);
+            renderBomDetail(updatedDetail);
+            showAlert("bom-modal-alert", "Komponen BOM berhasil ditambahkan dan Std HPP telah diperbarui.", "success");
+            await loadRecipes(true);
+          } catch (err) {
+            showAlert("bom-modal-alert", err.message, "danger");
+          } finally {
+            btn.disabled = false;
+          }
+        });
+
+        // Event: Pindah dari Modal BOM ke Modal HPP
+        document.getElementById("btn-bom-to-hpp").addEventListener("click", () => {
+          if (!activeRecipe) return;
+          const id = activeRecipe.id;
+          bomModal.hide();
+          openHppModal(id);
+        });
+
+        // Inisialisasi Halaman
+        loadOwnerItemHints();
+        loadRecipes(false);
+      }
+    }
+  </script>
+</body>
+</html>
